@@ -1,6 +1,14 @@
 /* Keep this string identical to VERSION in sw.js */
-window.ABG_VERSION = "3";
+window.ABG_VERSION = "4";
 window.ABG_CHANGELOG = [
+  {
+    version: "4",
+    notes: [
+      "The bag keeps what you carry from one level to the next. I, or BAG, opens it.",
+      "Walk over supplies to pick them up. E or GRAB works doors, switches, lockers, crates, vending machines, and the radio.",
+      "USE drinks a sip of almond water, inserts a battery, loads the flash, or reads a note. Sips, flashlight percent, and ammo all count down."
+    ]
+  },
   {
     version: "3",
     notes: [

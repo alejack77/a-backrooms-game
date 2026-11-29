@@ -282,6 +282,79 @@
     });
   }
 
+  function keycard() {
+    return painter(16, 12, function (p, rect) {
+      rect(1, 2, 14, 8, [70, 130, 210]);
+      rect(2, 3, 12, 6, [40, 90, 170]);
+      rect(3, 4, 4, 3, [230, 190, 70]);
+      rect(9, 4, 4, 1, [236, 238, 242]);
+      rect(9, 6, 3, 1, [236, 238, 242]);
+    });
+  }
+
+  function note() {
+    return painter(12, 14, function (p, rect) {
+      rect(2, 1, 8, 12, [236, 228, 200]);
+      rect(3, 3, 6, 1, [90, 80, 60]);
+      rect(3, 5, 6, 1, [90, 80, 60]);
+      rect(3, 7, 5, 1, [90, 80, 60]);
+      rect(3, 9, 4, 1, [90, 80, 60]);
+    });
+  }
+
+  function switchPlate(on) {
+    return painter(12, 16, function (p, rect) {
+      rect(2, 2, 8, 12, [180, 176, 160]);
+      rect(4, 4, 4, 8, [40, 38, 32]);
+      rect(5, on ? 5 : 8, 2, 3, on ? [240, 220, 120] : [80, 70, 50]);
+    });
+  }
+
+  function locker(open) {
+    return painter(18, 32, function (p, rect) {
+      rect(2, 2, 14, 28, [150, 156, 164]);
+      rect(3, 3, 12, 26, open ? [20, 18, 16] : [120, 126, 134]);
+      if (!open) {
+        rect(8, 8, 2, 6, [40, 36, 30]);
+        rect(4, 16, 10, 1, [90, 94, 100]);
+      }
+    });
+  }
+
+  function crate(open) {
+    return painter(16, 14, function (p, rect) {
+      rect(1, 3, 14, 10, [140, 96, 48]);
+      rect(2, 4, 12, 8, open ? [40, 28, 16] : [166, 118, 62]);
+      if (!open) {
+        rect(1, 7, 14, 2, [110, 74, 36]);
+        rect(7, 3, 2, 10, [110, 74, 36]);
+      }
+    });
+  }
+
+  function vending(stocked) {
+    return painter(16, 30, function (p, rect) {
+      rect(2, 2, 12, 26, [70, 78, 92]);
+      rect(3, 4, 10, 12, stocked ? [150, 210, 230] : [20, 22, 28]);
+      rect(4, 6, 3, 4, [230, 216, 180]);
+      rect(8, 6, 3, 4, [80, 160, 90]);
+      rect(4, 18, 8, 3, [40, 42, 48]);
+      rect(6, 22, 4, 2, [240, 200, 80]);
+    });
+  }
+
+  function radio() {
+    return painter(16, 12, function (p, rect) {
+      rect(1, 3, 14, 8, [70, 62, 54]);
+      rect(2, 4, 6, 6, [30, 28, 26]);
+      p(3, 5, [180, 170, 150]);
+      p(5, 6, [180, 170, 150]);
+      p(4, 7, [180, 170, 150]);
+      rect(10, 5, 3, 3, [210, 60, 50]);
+      rect(9, 2, 2, 2, [180, 180, 170]);
+    });
+  }
+
   function smiler(frame) {
     return painter(28, 36, function (p, rect) {
       rect(10, 6, 8, 16, [8, 8, 12]);
@@ -421,7 +494,14 @@
     almond: [almond()],
     cell: [cell()],
     battery: [battery()],
-    key: [key()]
+    key: [key()],
+    keycard: [keycard()],
+    note: [note()],
+    switch: [switchPlate(true), switchPlate(false)],
+    locker: [locker(false), locker(true)],
+    crate: [crate(false), crate(true)],
+    vending: [vending(true), vending(false)],
+    radio: [radio()]
   };
 
   function ent(partial) {
@@ -464,9 +544,29 @@
   };
 
   ABG.ITEM = {
-    health: { sprite: "almond", scale: 0.3, bob: 0.035 },
-    ammo: { sprite: "cell", scale: 0.26, bob: 0.03 },
+    almond: { sprite: "almond", scale: 0.3, bob: 0.035 },
+    cells: { sprite: "cell", scale: 0.26, bob: 0.03 },
     battery: { sprite: "battery", scale: 0.3, bob: 0.03 },
-    key: { sprite: "key", scale: 0.3, bob: 0.045, glow: true }
+    key: { sprite: "key", scale: 0.3, bob: 0.045, glow: true },
+    note: { sprite: "note", scale: 0.28, bob: 0.02 },
+    keycard: { sprite: "keycard", scale: 0.28, bob: 0.03, glow: true }
+  };
+
+  /* charges: sips, stored percent, rounds, or a single use. keep: true never hits zero. */
+  ABG.GEAR = {
+    almond: { name: "Almond water", sprite: "almond", charges: 3, use: "drink", heal: 28, detail: "Sips. Use to drink." },
+    battery: { name: "Battery", sprite: "battery", charges: 40, use: "charge", detail: "Percent for the flashlight. Use to insert it." },
+    cells: { name: "Flash cells", sprite: "cell", charges: 8, use: "load", detail: "Rounds. Use to load the flash." },
+    key: { name: "Key", sprite: "key", charges: 1, use: "key", detail: "Opens one locked door." },
+    keycard: { name: "ROOM KEY", sprite: "keycard", charges: 1, use: "read", keep: true, detail: "DEEP SEA LAB — ROOM ACCESS. It is not cut for every door out here." },
+    note: { name: "Note", sprite: "note", charges: 1, use: "read", keep: true, detail: "Paper. Use it to read." }
+  };
+
+  ABG.FIXTURE = {
+    switch: { sprite: "switch", scale: 0.42 },
+    locker: { sprite: "locker", scale: 0.92 },
+    crate: { sprite: "crate", scale: 0.5 },
+    vending: { sprite: "vending", scale: 0.86 },
+    radio: { sprite: "radio", scale: 0.4 }
   };
 })();

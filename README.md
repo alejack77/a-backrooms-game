@@ -42,7 +42,9 @@ The Poolrooms and Level 37 (Sublimity) are safe. Nothing in them deals damage. S
 | Mouse | Look (click the view to capture the pointer) |
 | Arrow keys | Turn and look up or down |
 | Click or Space | Shoot the flash |
-| E | Open a door or the exit |
+| E | Grab: doors, switches, lockers, crates, vending machines, the radio, windows |
+| U | Use the selected bag item (sip, load a battery, load ammo, read) |
+| I | Open or close the bag. 1–9 picks a slot |
 | F | Toggle the flashlight |
 | M | Toggle the minimap |
 | G | God mode (no damage, ammo and battery do not run out) |
@@ -50,7 +52,9 @@ The Poolrooms and Level 37 (Sublimity) are safe. Nothing in them deals damage. S
 
 ### Touch
 
-On a phone or iPad, a joystick sits at the lower left. Drag the right side of the screen to look. **FIRE**, **USE**, **LIGHT**, and **MAP** are the round buttons. The same page is the desktop game.
+On a phone or iPad, a joystick sits at the lower left. Drag the right side of the screen to look. **FIRE**, **USE**, **GRAB**, **BAG**, **LIGHT**, and **MAP** are the round buttons. USE spends the item in hand. GRAB is the same as E. The bag is a grid of slots; tap one to select it, tap it again to use it.
+
+Almond water has sips. A battery shows the percent it still holds and fills the flashlight, which drains while the light is on and shows that percent on the HUD. Flash cells load the gun, and the ammo count drops when you shoot. A spent item leaves the bag at zero. The ROOM KEY card starts in the bag and is not the key for every exit. Level keys are spent automatically when you grab a locked door. The bag, your health, your ammo, and the flashlight percent carry into the next level of a run. Dying puts you back at the start of the level, bag included.
 
 ### Level select
 

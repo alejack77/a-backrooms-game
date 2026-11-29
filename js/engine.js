@@ -60,6 +60,14 @@
   let fireMouse = false;
   let fireTouch = false;
   let usePulse = false;
+  let grabPulse = false;
+  let bag = [];
+  let bagSel = 0;
+  let bagOpen = false;
+  let readerOpen = false;
+  let runVitals = null;
+  let checkpoint = null;
+  const BAG_MAX = 12;
   const down = {};
   const edge = {};
   const stick = { id: null, x: 0, y: 0 };
@@ -153,11 +161,10 @@
       y: level.spawn.y,
       a: level.spawn.a,
       pitch: 0,
-      hp: 100,
+      hp: runVitals ? runVitals.hp : 100,
       max: 100,
-      ammo: level.ammo || 30,
-      battery: 100,
-      hasKey: false,
+      ammo: runVitals && runVitals.ammo != null ? runVitals.ammo : (level.ammo || 30),
+      battery: runVitals ? runVitals.battery : 100,
       cool: 0,
       muzzle: 0,
       invul: 0.7,
@@ -169,12 +176,372 @@
       falling: false,
       swim: 0,
       lastStep: 0,
-      flash: !!level.flash,
+      flash: runVitals ? !!runVitals.flash : !!level.flash,
+      hiding: null,
       god: god,
       moving: false
     };
-    if (level.safe) p.ammo = Math.max(p.ammo, 24);
+    if (level.safe && !runVitals) p.ammo = Math.max(p.ammo, 24);
     return p;
+  }
+
+  function copyItem(it) {
+    return { kind: it.kind, charges: it.charges, text: it.text || "", name: it.name };
+  }
+
+  function beginRun() {
+    const spec = ABG.GEAR.keycard;
+    bag = [{ kind: "keycard", charges: spec.charges, text: spec.detail, name: spec.name }];
+    bagSel = 0;
+    runVitals = null;
+    checkpoint = null;
+    closeOverlays();
+  }
+
+  function carry() {
+    if (!player) return;
+    runVitals = {
+      hp: Math.max(1, player.hp),
+      ammo: player.ammo,
+      battery: player.battery,
+      flash: player.flash
+    };
+  }
+
+  function snapshot() {
+    if (!player) return;
+    checkpoint = {
+      bag: bag.map(copyItem),
+      sel: bagSel,
+      vitals: { hp: player.hp, ammo: player.ammo, battery: player.battery, flash: player.flash }
+    };
+  }
+
+  function restoreCheckpoint() {
+    if (!checkpoint) return;
+    bag = checkpoint.bag.map(copyItem);
+    bagSel = Math.min(checkpoint.sel, Math.max(0, bag.length - 1));
+    runVitals = {
+      hp: checkpoint.vitals.hp,
+      ammo: checkpoint.vitals.ammo,
+      battery: checkpoint.vitals.battery,
+      flash: checkpoint.vitals.flash
+    };
+  }
+
+  function closeOverlays() {
+    bagOpen = false;
+    readerOpen = false;
+    const b = document.getElementById("bag");
+    const r = document.getElementById("reader");
+    if (b) b.hidden = true;
+    if (r) r.hidden = true;
+  }
+
+  function chargeLabel(it) {
+    if (!it) return "";
+    const spec = ABG.GEAR[it.kind];
+    if (!spec || spec.keep) return it.kind === "keycard" ? "ACCESS" : "";
+    if (it.kind === "battery") return Math.max(0, Math.round(it.charges)) + "%";
+    if (it.kind === "almond") return it.charges + "/" + spec.charges;
+    return String(it.charges);
+  }
+
+  function selected() {
+    return bag[bagSel] || null;
+  }
+
+  function giveItem(kind, extra) {
+    const spec = ABG.GEAR[kind];
+    if (!spec || bag.length >= BAG_MAX) return false;
+    bag.push({
+      kind: kind,
+      charges: extra && extra.charges != null ? extra.charges : spec.charges,
+      text: (extra && extra.text) || "",
+      name: (extra && extra.name) || spec.name
+    });
+    return true;
+  }
+
+  function removeSlot(i) {
+    bag.splice(i, 1);
+    if (bagSel >= bag.length) bagSel = Math.max(0, bag.length - 1);
+    if (bagOpen) renderBag();
+  }
+
+  function renderBag() {
+    const box = document.getElementById("bag-slots");
+    const detail = document.getElementById("bag-detail");
+    if (!box) return;
+    box.innerHTML = "";
+    const n = Math.max(BAG_MAX, bag.length);
+    for (let i = 0; i < n; i++) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "slot" + (i === bagSel ? " on" : "");
+      const it = bag[i];
+      if (it && ABG.GEAR[it.kind]) {
+        const frames = ABG.sprites[ABG.GEAR[it.kind].sprite];
+        if (frames && frames[0]) {
+          const c = document.createElement("canvas");
+          c.width = 32;
+          c.height = 32;
+          const g = c.getContext("2d");
+          g.imageSmoothingEnabled = false;
+          g.drawImage(spriteCanvas(frames[0]), 0, 0, 32, 32);
+          b.appendChild(c);
+        }
+        const lab = document.createElement("span");
+        lab.textContent = chargeLabel(it);
+        b.appendChild(lab);
+        b.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          if (bagSel === i) useSelected();
+          else {
+            bagSel = i;
+            renderBag();
+          }
+        });
+      }
+      box.appendChild(b);
+    }
+    const it = selected();
+    const spec = it && ABG.GEAR[it.kind];
+    if (detail) {
+      detail.textContent = it && spec
+        ? it.name + (chargeLabel(it) ? "  ·  " + chargeLabel(it) : "") + " — " + (it.text || spec.detail)
+        : "Empty. Walk over what you find.";
+    }
+  }
+
+  function toggleBag() {
+    if (state !== "play") return;
+    if (readerOpen) {
+      closeReader();
+      return;
+    }
+    bagOpen = !bagOpen;
+    const el = document.getElementById("bag");
+    if (el) el.hidden = !bagOpen;
+    if (bagOpen) {
+      if (document.pointerLockElement) document.exitPointerLock();
+      renderBag();
+    }
+  }
+
+  function closeBag() {
+    bagOpen = false;
+    const el = document.getElementById("bag");
+    if (el) el.hidden = true;
+  }
+
+  function openReader(title, body) {
+    readerOpen = true;
+    const el = document.getElementById("reader");
+    if (!el) {
+      toast(body);
+      return;
+    }
+    document.getElementById("reader-title").textContent = title;
+    document.getElementById("reader-body").textContent = body;
+    el.hidden = false;
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+
+  function closeReader() {
+    readerOpen = false;
+    const el = document.getElementById("reader");
+    if (el) el.hidden = true;
+  }
+
+  function spendKey() {
+    const i = bag.findIndex(function (it) { return it.kind === "key" && it.charges > 0; });
+    if (i < 0) return false;
+    bag[i].charges -= 1;
+    const left = bag[i].charges;
+    if (left <= 0) removeSlot(i);
+    else if (bagOpen) renderBag();
+    toast(left > 0 ? "The key turns. " + left + " left." : "The key turns, and it is spent.");
+    return true;
+  }
+
+  function lookHit() {
+    const dx = Math.cos(player.a);
+    const dy = Math.sin(player.a);
+    let door = null;
+    for (let s = 0.2; s < 1.5; s += 0.12) {
+      const ch = cell(player.x + dx * s, player.y + dy * s);
+      if (ch === "X") {
+        door = { type: "door", dist: s };
+        break;
+      }
+      if ((ch === "W" || ch === "o") && level.courtyard && player.eye > 1 && !player.falling) {
+        door = { type: "window", dist: s };
+        break;
+      }
+      if (!WALK[ch]) break;
+    }
+    let fix = null;
+    let fixD = 1.75;
+    (level.fixtures || []).forEach(function (f) {
+      if (!f.alive) return;
+      const ex = f.x - player.x;
+      const ey = f.y - player.y;
+      const d = Math.hypot(ex, ey);
+      if (d > fixD) return;
+      if ((ex * dx + ey * dy) / (d || 1) < 0.7) return;
+      fix = f;
+      fixD = d;
+    });
+    if (fix && (!door || fixD < door.dist)) return { type: "fixture", fix: fix, dist: fixD };
+    return door;
+  }
+
+  function openExit() {
+    if (level.needKey && !spendKey()) {
+      const card = bag.some(function (it) { return it.kind === "keycard"; });
+      toast(card ? "The ROOM KEY is not for this door." : "Locked. The key is still in here.");
+      ABG.audio.locked();
+      return;
+    }
+    ABG.audio.door();
+    closeOverlays();
+    nextLevel(true);
+  }
+
+  function tryGrab() {
+    if (!player || state !== "play" || bagOpen || readerOpen) return;
+    if (player.hiding) {
+      player.hiding = null;
+      toast("You step out.");
+      return;
+    }
+    const hit = lookHit();
+    if (!hit) return;
+    if (hit.type === "door") {
+      openExit();
+      return;
+    }
+    if (hit.type === "window") {
+      player.falling = true;
+      player.eyeVel = 0.2;
+      toast("You step through the window.");
+      return;
+    }
+    const f = hit.fix;
+    if (f.type === "switch") {
+      level.lights = !level.lights;
+      toast(level.lights ? "The lights come on." : "The lights go out.");
+      ABG.audio.voice("click");
+      return;
+    }
+    if (f.type === "locker") {
+      player.hiding = f;
+      toast("You pull the door shut. It is quiet in here.");
+      return;
+    }
+    if (f.type === "crate") {
+      if (f.open) {
+        toast("The crate is empty.");
+        return;
+      }
+      f.open = true;
+      if (giveItem(f.holds)) {
+        toast("Inside: " + ABG.GEAR[f.holds].name + ".");
+        ABG.audio.pickup("item");
+      } else {
+        level.items.push({ kind: f.holds, x: f.x, y: f.y + 0.35, alive: true });
+        toast("Inside, but the bag is full. It sits at your feet.");
+      }
+      return;
+    }
+    if (f.type === "vending") {
+      if (f.stock <= 0) {
+        toast("The machine is dark.");
+        return;
+      }
+      if (!giveItem("almond")) {
+        toast("The bag is full.");
+        return;
+      }
+      f.stock -= 1;
+      toast("The machine drops an almond water. " + f.stock + " left.");
+      ABG.audio.pickup("item");
+      return;
+    }
+    if (f.type === "radio") {
+      const lines = f.lines && f.lines.length ? f.lines : ["Static."];
+      f.line = (f.line + 1) % lines.length;
+      toast(lines[f.line]);
+      ABG.audio.static(0.7);
+    }
+  }
+
+  function useSelected() {
+    if (!player || state !== "play" || readerOpen) return;
+    const it = selected();
+    if (!it) {
+      toast("Nothing in hand.");
+      return;
+    }
+    const spec = ABG.GEAR[it.kind];
+    if (!spec) return;
+    if (spec.use === "drink") {
+      if (player.hp >= player.max - 0.4) {
+        toast("You are not thirsty. " + it.charges + " sips left.");
+        return;
+      }
+      player.hp = Math.min(player.max, player.hp + spec.heal);
+      it.charges -= 1;
+      ABG.audio.pickup("item");
+      if (it.charges <= 0) {
+        toast("The last sip. The bottle is empty.");
+        removeSlot(bagSel);
+      } else {
+        toast("Almond water. " + chargeLabel(it) + " left.");
+        if (bagOpen) renderBag();
+      }
+      return;
+    }
+    if (spec.use === "charge") {
+      if (player.battery >= 99.5) {
+        toast("The flashlight is already at 100%.");
+        return;
+      }
+      const room = 100 - player.battery;
+      const take = Math.min(room, it.charges);
+      player.battery = Math.min(100, player.battery + take);
+      it.charges -= take;
+      ABG.audio.pickup("item");
+      toast("Flashlight " + Math.round(player.battery) + "%.");
+      if (it.charges <= 0.5) removeSlot(bagSel);
+      else if (bagOpen) renderBag();
+      return;
+    }
+    if (spec.use === "load") {
+      if (player.ammo >= 99) {
+        toast("The flash is already full. " + it.charges + " rounds left in the pack.");
+        return;
+      }
+      const room = 99 - player.ammo;
+      const take = Math.min(room, it.charges);
+      player.ammo += take;
+      it.charges -= take;
+      ABG.audio.pickup("item");
+      toast("Loaded " + take + ". Ammo " + player.ammo + ".");
+      if (it.charges <= 0) removeSlot(bagSel);
+      else if (bagOpen) renderBag();
+      return;
+    }
+    if (spec.use === "read") {
+      openReader(it.name, it.text || spec.detail);
+      return;
+    }
+    if (spec.use === "key") {
+      const hit = lookHit();
+      if (hit && hit.type === "door") openExit();
+      else toast("Hold it up to a locked door.");
+    }
   }
 
   function reveal() {
@@ -247,6 +614,7 @@
     resetParts();
     reveal();
     nien = level.nien ? { ang: level.spawn.a + 0.35, radius: 6.2, rise: 0.8, cool: 3 } : null;
+    snapshot();
   }
 
   function beginPlay() {
@@ -260,6 +628,8 @@
   function restart() {
     if (!currentDef) return;
     ABG.audio.unlock();
+    closeOverlays();
+    restoreCheckpoint();
     level = ABG.build(currentDef);
     player = freshPlayer();
     state = "play";
@@ -269,11 +639,14 @@
     resetParts();
     reveal();
     nien = level.nien ? { ang: level.spawn.a + 0.35, radius: 6.2, rise: 0.8, cool: 3 } : null;
+    snapshot();
     toast("You are back at the start of this level.");
   }
 
   function nextLevel(viaExit) {
     if (!currentDef) return;
+    carry();
+    closeOverlays();
     if (document.pointerLockElement) document.exitPointerLock();
     if (currentDef.deep) {
       const seed = currentDef.deepSeed || 1;
@@ -303,6 +676,7 @@
   }
 
   function die() {
+    closeOverlays();
     state = "dead";
     document.body.classList.remove("playing");
     if (document.pointerLockElement) document.exitPointerLock();
@@ -408,30 +782,7 @@
   }
 
   function tryUse() {
-    const dx = Math.cos(player.a);
-    const dy = Math.sin(player.a);
-    for (let s = 0.2; s < 1.45; s += 0.12) {
-      const x = player.x + dx * s;
-      const y = player.y + dy * s;
-      const ch = cell(x, y);
-      if (ch === "X") {
-        if (level.needKey && !player.hasKey) {
-          toast("Locked. The key is still in here.");
-          ABG.audio.locked();
-        } else {
-          ABG.audio.door();
-          nextLevel(true);
-        }
-        return;
-      }
-      if ((ch === "W" || ch === "o") && level.courtyard && player.eye > 1 && !player.falling) {
-        player.falling = true;
-        player.eyeVel = 0.2;
-        toast("You step through the window.");
-        return;
-      }
-      if (!WALK[ch]) break;
-    }
+    tryGrab();
   }
 
   function nextCell(sx, sy, tx, ty, pass) {
@@ -523,7 +874,9 @@
   }
 
   function litOn(e) {
-    if ((level.theme.ambient || 0) > 0.55 && level.theme.mode !== "dark" && inView(e)) return true;
+    if (player.hiding) return false;
+    const roomLit = level.lights !== false && (level.theme.ambient || 0) > 0.55 && level.theme.mode !== "dark";
+    if (roomLit && inView(e)) return true;
     return !!(player.flash && player.battery > 1 && inView(e));
   }
 
@@ -575,6 +928,10 @@
       e.twitchT = 0.05 + Math.random() * 0.07;
       e.twitchX = (Math.random() - 0.5) * 0.07;
       e.twitchY = (Math.random() - 0.5) * 0.05;
+    }
+    if (player.hiding) {
+      wander(e, dt, (proto.speed || 1) * 0.35);
+      return;
     }
     if (e.stagger > 0) {
       e.stagger -= dt;
@@ -718,17 +1075,21 @@
   }
 
   function updatePlay(dt) {
-    if (edge.KeyF) player.flash = !player.flash;
-    if (usePulse || edge.KeyE) tryUse();
+    if (edge.KeyF && !bagOpen && !readerOpen && !player.hiding) player.flash = !player.flash;
+    if ((grabPulse || edge.KeyE) && !bagOpen && !readerOpen) tryGrab();
     if (state !== "play") return;
+    if ((usePulse || edge.KeyU) && !readerOpen) useSelected();
     let forward = 0;
     let strafe = 0;
-    if (down.KeyW) forward += 1;
-    if (down.KeyS) forward -= 1;
-    if (down.KeyA) strafe -= 1;
-    if (down.KeyD) strafe += 1;
-    forward += -stick.y;
-    strafe += stick.x;
+    const locked = bagOpen || readerOpen || player.hiding;
+    if (!locked && down.KeyW) forward += 1;
+    if (!locked && down.KeyS) forward -= 1;
+    if (!locked && down.KeyA) strafe -= 1;
+    if (!locked && down.KeyD) strafe += 1;
+    if (!locked) {
+      forward += -stick.y;
+      strafe += stick.x;
+    }
     const len = Math.hypot(forward, strafe);
     if (len > 1) {
       forward /= len;
@@ -807,25 +1168,22 @@
       player.hp = Math.min(player.max, player.hp + 22 * dt);
     }
     level.items.forEach(function (it) {
-      if (!it.alive) return;
-      if (Math.hypot(it.x - player.x, it.y - player.y) > 0.5) return;
-      it.alive = false;
-      if (it.kind === "key") {
-        player.hasKey = true;
-        toast("You take the key. It is colder than the room.");
-      } else if (it.kind === "health") {
-        player.hp = Math.min(player.max, player.hp + 35);
-        toast("Almond water. Sweet, and slightly warm.");
-      } else if (it.kind === "ammo") {
-        player.ammo = Math.min(99, player.ammo + 10);
-        toast("A few more charges for the flash.");
-      } else if (it.kind === "battery") {
-        player.battery = Math.min(100, player.battery + 40);
-        toast("The flashlight steadies.");
+      if (!it.alive || player.hiding) return;
+      if (Math.hypot(it.x - player.x, it.y - player.y) > 0.55) return;
+      if (!giveItem(it.kind, it)) {
+        if (!it.warned) {
+          toast("The bag is full.");
+          it.warned = true;
+        }
+        return;
       }
-      ABG.audio.pickup(it.kind);
+      it.alive = false;
+      const spec = ABG.GEAR[it.kind];
+      toast("Picked up " + (it.name || (spec && spec.name) || "it") + ".");
+      ABG.audio.pickup(it.kind === "key" || it.kind === "keycard" ? "key" : "item");
+      if (bagOpen) renderBag();
     });
-    if ((fireMouse || fireTouch || down.Space || edge.Space) && state === "play") shoot();
+    if (!locked && (fireMouse || fireTouch || down.Space || edge.Space) && state === "play") shoot();
     level.ents.forEach(function (e) {
       if (e.dead > 0) {
         e.dead -= dt;
@@ -992,7 +1350,7 @@
         0.7 + 0.28 * Math.sin(t + 4) * (1 - ten) + ten * 0.42
       ];
     }
-    look = { tint: tint, ambient: th.ambient * flick, flick: flick };
+    look = { tint: tint, ambient: th.ambient * flick * (level.lights === false ? 0.12 : 1), flick: flick };
     const fog = th.fog;
 
     for (let y = 0; y < H; y++) {
@@ -1037,7 +1395,7 @@
         const tx = ((wx - cx) * TEX) & 31;
         const ty = ((wy - cy) * TEX) & 31;
         let lamp = 0;
-        if (!isFloor && th.lamps && th.lampEvery && ((cx * 3 + cy * 7) % th.lampEvery) === 0 && tx > 6 && tx < 26 && ty > 8 && ty < 24) {
+        if (level.lights !== false && !isFloor && th.lamps && th.lampEvery && ((cx * 3 + cy * 7) % th.lampEvery) === 0 && tx > 6 && tx < 26 && ty > 8 && ty < 24) {
           const n = Math.sin(time * 1.7 + cx * 12.1 + cy * 4.7);
           lamp = (n > 0.975 ? 0.4 : 0.88 + 0.12 * Math.sin(time * 0.6 + cx)) * flick;
         }
@@ -1239,6 +1597,20 @@
         scale: spec.scale,
         bob: Math.sin(time * 2 + p.x) * (spec.bob || 0),
         frame: (p.frame || 0) + ((time * 3) | 0)
+      });
+    });
+    (level.fixtures || []).forEach(function (f) {
+      if (!f.alive) return;
+      const spec = ABG.FIXTURE[f.type];
+      if (!spec) return;
+      const used = f.open || (f.type === "vending" && f.stock <= 0) || (f.type === "switch" && level.lights === false);
+      sprites.push({
+        x: f.x,
+        y: f.y,
+        z: (f.x - player.x) * (f.x - player.x) + (f.y - player.y) * (f.y - player.y),
+        sprite: spec.sprite,
+        scale: spec.scale,
+        frame: used ? 1 : 0
       });
     });
     if (nien && nien.x != null) {
@@ -1463,7 +1835,7 @@
     ctx.font = "14px 'Courier New', monospace";
     ctx.textBaseline = "top";
     ctx.fillStyle = "rgba(0,0,0,0.4)";
-    ctx.fillRect(ox + 10, oy + 10, 280, level && level.flash ? 78 : 62);
+    ctx.fillRect(ox + 10, oy + 10, 300, 102);
     if (ABG.hero && ABG.hero.portrait) {
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(ABG.hero.portrait, ox + 16, oy + 14, 36, 36);
@@ -1481,13 +1853,22 @@
     ctx.fillRect(ox + 18, oy + 50, hpW * hp, 8);
     ctx.fillStyle = "#f0e2a8";
     ctx.fillText("HP " + Math.ceil(player.hp) + "   AMMO " + player.ammo, ox + 146, oy + 46);
-    if (level.flash) {
-      ctx.fillStyle = "#2a2416";
-      ctx.fillRect(ox + 18, oy + 64, 80, 6);
-      ctx.fillStyle = player.battery < 20 ? "#c45a4a" : "#d8d2a4";
-      ctx.fillRect(ox + 18, oy + 64, 80 * ABG.clamp(player.battery / 100, 0, 1), 6);
+    ctx.fillStyle = "#2a2416";
+    ctx.fillRect(ox + 18, oy + 64, 80, 6);
+    ctx.fillStyle = player.battery < 20 ? "#c45a4a" : "#d8d2a4";
+    ctx.fillRect(ox + 18, oy + 64, 80 * ABG.clamp(player.battery / 100, 0, 1), 6);
+    ctx.fillStyle = "#f0e2a8";
+    ctx.fillText((player.flash && level.flash ? "LIGHT " : "CELL ") + Math.round(player.battery) + "%", ox + 104, oy + 58);
+    const hand = selected();
+    if (hand && ABG.GEAR[hand.kind]) {
+      const frames = ABG.sprites[ABG.GEAR[hand.kind].sprite];
+      if (frames && frames[0]) {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(spriteCanvas(frames[0]), ox + 16, oy + 78, 18, 18);
+      }
       ctx.fillStyle = "#f0e2a8";
-      ctx.fillText(player.flash ? "LIGHT" : "LIGHT OFF", ox + 104, oy + 60);
+      const tag = chargeLabel(hand);
+      ctx.fillText(hand.name + (tag ? "  " + tag : ""), ox + 40, oy + 82);
     }
     if (ghostT > 0) {
       ctx.globalAlpha = Math.min(1, ghostT);
@@ -1496,10 +1877,6 @@
       ctx.fillText(ghost, ox + dw / 2, oy + 28);
       ctx.textAlign = "left";
       ctx.globalAlpha = 1;
-    }
-    if (player.hasKey) {
-      ctx.fillStyle = "#e6c14a";
-      ctx.fillText("KEY", ox + dw - 52, oy + 16);
     }
     if (player.god) {
       ctx.fillStyle = "#f0e2a8";
@@ -1529,20 +1906,23 @@
       ctx.textAlign = "left";
     }
     if (state === "play") {
-      const dx = Math.cos(player.a);
-      const dy = Math.sin(player.a);
       let prompt = "";
-      for (let s = 0.2; s < 1.45; s += 0.12) {
-        const ch = cell(player.x + dx * s, player.y + dy * s);
-        if (ch === "X") {
-          prompt = level.needKey && !player.hasKey ? "LOCKED  ·  FIND THE KEY" : level.ocean ? "E  ·  THE LIGHTHOUSE" : "E  ·  OPEN THE EXIT";
-          break;
+      if (player.hiding) {
+        prompt = "E  ·  STEP OUT";
+      } else if (!bagOpen && !readerOpen) {
+        const hit = lookHit();
+        const keyed = bag.some(function (it) { return it.kind === "key" && it.charges > 0; });
+        if (hit && hit.type === "door") {
+          prompt = level.needKey && !keyed ? "LOCKED  ·  NEED A KEY" : level.ocean ? "E  ·  THE LIGHTHOUSE" : "E  ·  OPEN THE EXIT";
+        } else if (hit && hit.type === "window") prompt = "E  ·  JUMP";
+        else if (hit && hit.fix) {
+          const f = hit.fix;
+          if (f.type === "switch") prompt = level.lights ? "E  ·  LIGHTS OFF" : "E  ·  LIGHTS ON";
+          else if (f.type === "locker") prompt = "E  ·  HIDE";
+          else if (f.type === "crate") prompt = f.open ? "EMPTY CRATE" : "E  ·  OPEN CRATE";
+          else if (f.type === "vending") prompt = f.stock > 0 ? "E  ·  VENDING  " + f.stock : "VENDING EMPTY";
+          else if (f.type === "radio") prompt = "E  ·  RADIO";
         }
-        if ((ch === "W" || ch === "o") && level.courtyard && player.eye > 1) {
-          prompt = "E  ·  JUMP";
-          break;
-        }
-        if (!WALK[ch]) break;
       }
       if (!prompt && document.pointerLockElement !== view && !document.body.classList.contains("show-touch")) {
         prompt = "CLICK TO LOOK";
@@ -1555,6 +1935,14 @@
       }
     }
     if (mapOn) drawMap(ox + dw - 150, oy + 12, 136);
+    if (player.hiding && state === "play") {
+      ctx.fillStyle = "rgba(0,0,0,0.72)";
+      ctx.fillRect(ox, oy, dw, dh);
+      ctx.fillStyle = "#f0e2a8";
+      ctx.textAlign = "center";
+      ctx.fillText("HIDING  ·  E TO STEP OUT", cx, cy);
+      ctx.textAlign = "left";
+    }
     if (player.hurt > 0 || player.hp < 36) {
       const a = player.hurt > 0 ? 0.33 : (36 - player.hp) / 140;
       const g = ctx.createRadialGradient(cx, cy, dw * 0.2, cx, cy, dw * 0.58);
@@ -1613,7 +2001,7 @@
       const sx = it.x | 0;
       const sy = it.y | 0;
       if (!level.seen[sy * level.w + sx]) return;
-      ctx.fillStyle = it.kind === "key" ? "#e6c14a" : it.kind === "health" ? "#9ad7ff" : "#f0e2a8";
+      ctx.fillStyle = it.kind === "key" || it.kind === "keycard" ? "#e6c14a" : it.kind === "almond" ? "#9ad7ff" : it.kind === "note" ? "#f4f0e0" : "#f0e2a8";
       ctx.fillRect(x + sx * sc, y + sy * sc, Math.max(2, sc), Math.max(2, sc));
     });
     const px = x + player.x * sc;
@@ -1661,6 +2049,7 @@
   function clearEdges() {
     for (const k in edge) delete edge[k];
     usePulse = false;
+    grabPulse = false;
   }
 
   function frame(now) {
@@ -1683,7 +2072,22 @@
         toast(god ? "God mode on" : "God mode off");
       }
       if (edge.KeyN && level && state !== "title" && state !== "select" && state !== "win") nextLevel(false);
-      if (edge.KeyM && state === "play") mapOn = !mapOn;
+      if (edge.KeyM && state === "play" && !bagOpen) mapOn = !mapOn;
+      if (state === "play" && edge.KeyI) toggleBag();
+      if (state === "play" && edge.Escape) {
+        if (readerOpen) closeReader();
+        else if (bagOpen) closeBag();
+      }
+      if (state === "play" && !readerOpen) {
+        let picked = false;
+        for (let d = 0; d < 9; d++) {
+          if (edge["Digit" + (d + 1)] && d < bag.length) {
+            bagSel = d;
+            picked = true;
+          }
+        }
+        if (picked && bagOpen) renderBag();
+      }
       if (state === "card") {
         cardT -= dt;
         if (cardT <= 0 || edge.Enter || edge.Space || edge.KeyE) beginPlay();
@@ -1719,6 +2123,7 @@
 
   function startCampaign(i) {
     ABG.audio.unlock();
+    beginRun();
     ABG.run = { mode: "campaign", index: i };
     load(ABG.CAMPAIGN[i]);
   }
@@ -1775,6 +2180,18 @@
       state = "title";
       show("panel-title");
     });
+    document.getElementById("btn-bag-use").addEventListener("click", function (e) {
+      e.stopPropagation();
+      useSelected();
+    });
+    document.getElementById("btn-bag-close").addEventListener("click", function (e) {
+      e.stopPropagation();
+      closeBag();
+    });
+    document.getElementById("btn-reader-close").addEventListener("click", function (e) {
+      e.stopPropagation();
+      closeReader();
+    });
     document.getElementById("btn-enter").addEventListener("click", function () { beginPlay(); });
     document.getElementById("panel-card").addEventListener("click", function (e) {
       if (e.target.tagName === "BUTTON") return;
@@ -1789,6 +2206,7 @@
     });
     document.getElementById("btn-title").addEventListener("click", function () {
       state = "title";
+      closeOverlays();
       level = null;
       player = null;
       document.body.classList.remove("playing");
@@ -1800,6 +2218,7 @@
       const seed = Number.isFinite(raw) ? raw : 1 + ((Math.random() * 9000) | 0);
       document.getElementById("seed").value = String(seed);
       ABG.audio.unlock();
+      beginRun();
       ABG.run = { mode: "deep", seed: seed, depth: 0 };
       load(ABG.makeDeep(seed, 0));
     });
@@ -1876,8 +2295,10 @@
       const a = b.getAttribute("data-a");
       if (a === "fire") fireTouch = true;
       if (a === "use") usePulse = true;
-      if (a === "light" && player) player.flash = !player.flash;
-      if (a === "map") mapOn = !mapOn;
+      if (a === "grab") grabPulse = true;
+      if (a === "bag") toggleBag();
+      if (a === "light" && player && !bagOpen && !player.hiding) player.flash = !player.flash;
+      if (a === "map" && !bagOpen) mapOn = !mapOn;
     });
     document.getElementById("btns").addEventListener("pointerup", function () { fireTouch = false; });
     document.getElementById("btns").addEventListener("pointercancel", function () { fireTouch = false; });
@@ -1897,6 +2318,7 @@
 
   ABG.state = function () { return state; };
   Object.defineProperty(ABG, "player", { get: function () { return player; } });
+  Object.defineProperty(ABG, "bag", { get: function () { return bag; } });
   Object.defineProperty(ABG, "level", { get: function () { return level; } });
   Object.defineProperty(ABG, "mode", { get: function () { return state; } });
 })();

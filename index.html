@@ -24,7 +24,7 @@
         <h1>A Backrooms Game</h1>
         <img id="title-portrait" class="portrait" alt="Subject 07, facing the camera">
         <p class="tag">SUBJECT 07. A lab worker. The tape is still running.</p>
-        <p class="fine" id="version-label">v3</p>
+        <p class="fine" id="version-label">v4</p>
         <div class="actions">
           <button class="primary" id="btn-start" type="button">Click to start</button>
           <button id="btn-select" type="button">Level select</button>
@@ -32,8 +32,8 @@
           <button id="btn-news" type="button">What's new</button>
         </div>
         <p class="fine" id="ios-help" hidden></p>
-        <p class="hint">WASD move and strafe · mouse look · click or Space to shoot<br>E use · F flashlight · M map · arrows look<br>G god mode · N next level</p>
-        <p class="fine">Touch: joystick, drag the right side to look, FIRE / USE / LIGHT / MAP.</p>
+        <p class="hint">WASD move · mouse look · click or Space to shoot<br>E or GRAB for doors and objects · U or USE for the item in hand · I or BAG for the inventory<br>F flashlight · M map · 1–9 choose a slot · G god mode · N next level</p>
+        <p class="fine">Touch: joystick, drag the right side to look, FIRE / USE / GRAB / BAG / LIGHT / MAP.</p>
       </div>
       <div class="panel" id="panel-news" hidden>
         <h2>What's new</h2>
@@ -100,10 +100,33 @@
       <div id="look"></div>
       <div id="stick"><div id="knob"></div></div>
       <div id="btns">
+        <button type="button" data-a="bag">BAG</button>
         <button type="button" data-a="light">LIGHT</button>
+        <button type="button" data-a="grab">GRAB</button>
         <button type="button" data-a="map">MAP</button>
         <button type="button" data-a="use">USE</button>
         <button type="button" data-a="fire">FIRE</button>
+      </div>
+    </div>
+    <div id="bag" hidden>
+      <div class="bag-card">
+        <p class="kicker">Bag</p>
+        <div id="bag-slots"></div>
+        <p id="bag-detail"></p>
+        <div class="actions">
+          <button id="btn-bag-use" type="button">Use</button>
+          <button id="btn-bag-close" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+    <div id="reader" hidden>
+      <div class="bag-card">
+        <p class="kicker">Written down</p>
+        <h2 id="reader-title">Note</h2>
+        <p id="reader-body"></p>
+        <div class="actions">
+          <button id="btn-reader-close" type="button">Close</button>
+        </div>
       </div>
     </div>
   </div>

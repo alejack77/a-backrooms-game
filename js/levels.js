@@ -985,6 +985,44 @@
     });
   };
 
+  const LORE = {
+    lobby: "Yellow on every wall. If the hum changes pitch, stop walking.",
+    hab: "Bay 2 crates are warm. Do not open the ones that hum back.",
+    pipe: "The pipes sweat. Something in them has one eye.",
+    electric: "Panel C is live. The moths follow the lamps, not you.",
+    pool: "The water is safe. Drink if you must. Do not dive.",
+    office: "The chairs are pushed in. The last log is 11-03-1999.",
+    hotel: "These room keys are not your room key. Read the name.",
+    dark: "If you can see the smile, the light is already off.",
+    sea: "Swim to the light. Do not look down for long.",
+    cave: "Low stone. The dripping is not always water.",
+    suburb: "The houses are empty. The lawns are not.",
+    wheat: "The barn door faces the wrong wind.",
+    city: "The street repeats every ninth block.",
+    fun: "They want you to stay for cake. Leave before the song changes.",
+    run: "Do not stop. The red is not a light you can switch.",
+    sublime: "Daylight. Rest. The next door is worse.",
+    motion: "The castle on the glass hill is the only door that stays.",
+    court: "The windows open. The grass is farther down than it looks.",
+    end: "One door is labeled. It means it.",
+    deep: "No number for this place. The door behind you is already gone."
+  };
+
+  function fixturePlan(def) {
+    const t = def.theme;
+    if (t === "sea") return ["radio"];
+    if (t === "run") return ["crate"];
+    if (t === "sublime") return ["radio"];
+    if (t === "pool") return ["vending", "locker", "radio"];
+    if (t === "hab") return ["crate", "crate", "locker", "switch"];
+    if (t === "dark") return ["switch", "locker", "crate"];
+    if (t === "fun") return ["vending", "radio", "crate"];
+    if (t === "lobby" || t === "office" || t === "hotel" || t === "city" || t === "end") {
+      return ["switch", "locker", "crate", "vending", "radio"];
+    }
+    return ["switch", "locker", "crate", "radio"];
+  }
+
   function occupied(list, x, y, min) {
     for (let i = 0; i < list.length; i++) {
       if (Math.abs(list[i].x - x) < min && Math.abs(list[i].y - y) < min) return true;
@@ -1146,22 +1184,50 @@
     }
 
     const items = [];
-    function drop(kind, n, minDist) {
+    const fixtures = [];
+    function crowded(x, y, min) {
+      return occupied(items, x, y, min) || occupied(fixtures, x, y, min) || occupied(ents, x, y, min);
+    }
+    function drop(kind, n, minDist, extra) {
       for (let i = 0; i < n; i++) {
         const s = takeSpot(2);
         if (!s) return;
-        if (occupied(items, s.x + 0.5, s.y + 0.5, minDist || 2.5)) continue;
-        items.push({ kind: kind, x: s.x + 0.5, y: s.y + 0.5, alive: true });
+        if (crowded(s.x + 0.5, s.y + 0.5, minDist || 2.5)) continue;
+        items.push(Object.assign({ kind: kind, x: s.x + 0.5, y: s.y + 0.5, alive: true }, extra || {}));
       }
     }
     if (def.needKey) drop("key", 1, 1);
     const picks = def.pickups || {};
-    const healN = picks.health != null ? picks.health : (def.safe ? 3 : 4);
-    const ammoN = picks.ammo != null ? picks.ammo : (def.safe ? 1 : 4);
-    const battN = picks.battery != null ? picks.battery : (theme.flash === false ? 0 : 4);
-    drop("health", healN, 2);
-    drop("ammo", ammoN, 2);
+    const healN = picks.almond != null ? picks.almond : picks.health != null ? picks.health : (def.safe ? 3 : 3);
+    const ammoN = picks.cells != null ? picks.cells : picks.ammo != null ? picks.ammo : (def.safe ? 1 : 3);
+    const battN = picks.battery != null ? picks.battery : (theme.flash === false ? 1 : 3);
+    drop("almond", healN, 2);
+    drop("cells", ammoN, 2);
     drop("battery", battN, 2);
+    const lore = LORE[def.id] || LORE[def.theme] || LORE.deep;
+    drop("note", 1, 2, { text: lore, name: "Note" });
+    const holds = ["almond", "battery", "cells"];
+    fixturePlan(def).forEach(function (type, i) {
+      let s = null;
+      for (let t = 0; t < 24 && !s; t++) {
+        const cand = takeSpot(2);
+        if (!cand) break;
+        if (crowded(cand.x + 0.5, cand.y + 0.5, 1.6)) continue;
+        s = cand;
+      }
+      if (!s) return;
+      fixtures.push({
+        type: type,
+        x: s.x + 0.5,
+        y: s.y + 0.5,
+        alive: true,
+        open: false,
+        stock: type === "vending" ? 2 : 0,
+        holds: holds[i % holds.length],
+        lines: [lore, "Static. Then a click, like a key turning somewhere else."],
+        line: -1
+      });
+    });
 
     const props = [];
     (def.props || []).forEach(function (group) {
@@ -1202,6 +1268,8 @@
       variableFloor: !!(meta && meta.courtyard),
       ents: ents,
       items: items,
+      fixtures: fixtures,
+      lights: def.theme !== "dark",
       props: props,
       ammo: def.ammo || 30,
       flash: theme.flash !== false,
