@@ -2016,16 +2016,11 @@
   }
 
   function render() {
+    const vv = window.visualViewport;
+    const vw = Math.max(window.innerWidth || 0, vv ? vv.width : 0);
+    const vh = Math.max(window.innerHeight || 0, vv ? vv.height : 0);
+    if (vw < 2 || vh < 2) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    if (view.width !== Math.floor(vw * dpr) || view.height !== Math.floor(vh * dpr)) {
-      view.width = Math.floor(vw * dpr);
-      view.height = Math.floor(vh * dpr);
-    }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, vw, vh);
     const aspect = W / H;
     let dw = vw;
     let dh = vw / aspect;
@@ -2039,11 +2034,27 @@
       ox += (Math.random() - 0.5) * shake * 10;
       oy += (Math.random() - 0.5) * shake * 10;
     }
-    if (level && player && state !== "title" && state !== "select") renderWorld();
-    else renderTitle();
+    try {
+      if (level && player && state !== "title" && state !== "select") renderWorld();
+      else renderTitle();
+    } catch (err) {
+      if (window.ABG_report) window.ABG_report(err && err.message ? err.message : String(err));
+      return;
+    }
+    if (view.width !== Math.floor(vw * dpr) || view.height !== Math.floor(vh * dpr)) {
+      view.width = Math.floor(vw * dpr);
+      view.height = Math.floor(vh * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = "#120e08";
+    ctx.fillRect(0, 0, vw, vh);
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(world, ox, oy, dw, dh);
-    if (level && player && (state === "play" || state === "card" || state === "dead")) drawHUD(ox, oy, dw, dh);
+    if (level && player && (state === "play" || state === "card" || state === "dead")) {
+      try { drawHUD(ox, oy, dw, dh); } catch (err) {
+        if (window.ABG_report) window.ABG_report(err && err.message ? err.message : String(err));
+      }
+    }
   }
 
   function clearEdges() {
@@ -2099,6 +2110,7 @@
       if (!ABG._logged) {
         ABG._logged = true;
         console.error(err);
+        if (window.ABG_report) window.ABG_report(err && err.message ? err.message : ABG._lastError);
       }
     }
     clearEdges();
@@ -2311,10 +2323,14 @@
     ABG._lastError = e.message || String(e);
   });
 
-  buildSelect();
-  bootInput();
-  show("panel-title");
-  requestAnimationFrame(frame);
+  try {
+    buildSelect();
+    bootInput();
+    show("panel-title");
+    requestAnimationFrame(frame);
+  } catch (err) {
+    if (window.ABG_report) window.ABG_report(err && err.message ? err.message : String(err));
+  }
 
   ABG.state = function () { return state; };
   Object.defineProperty(ABG, "player", { get: function () { return player; } });

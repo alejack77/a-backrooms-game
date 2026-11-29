@@ -1,6 +1,12 @@
 /* Keep this string identical to VERSION in sw.js */
-window.ABG_VERSION = "4";
+window.ABG_VERSION = "5";
 window.ABG_CHANGELOG = [
+  {
+    version: "5",
+    notes: [
+      "An installed copy no longer stays on a black screen after an update. Scripts are tied to this version, and a failed start prints the error instead of leaving the canvas blank."
+    ]
+  },
   {
     version: "4",
     notes: [

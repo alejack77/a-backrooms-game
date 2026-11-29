@@ -78,12 +78,18 @@
 
   const secure = location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
   if (!("serviceWorker" in navigator) || !secure) return;
-  navigator.serviceWorker.register("./sw.js").catch(function () { /* offline first visit has nothing to register against */ });
+  var ver = window.ABG_VERSION || "5";
+  navigator.serviceWorker.register("./sw.js?v=" + ver).catch(function () { /* offline first visit has nothing to register against */ });
   navigator.serviceWorker.addEventListener("controllerchange", function () {
-    if (!hadController) {
-      hadController = true;
-      return;
-    }
+    var key = "abg-reloaded-" + ver;
+    try {
+      if (!sessionStorage.getItem(key)) {
+        sessionStorage.setItem(key, "1");
+        location.reload();
+        return;
+      }
+    } catch (e) { /* private mode can block storage; fall through to the banner */ }
+    hadController = true;
     showBanner();
   });
 })();

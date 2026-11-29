@@ -22,7 +22,7 @@ Then open `http://127.0.0.1:8734/`.
 
 The site is a web app. On the title screen, **Install / Add to Home Screen** uses the browser install prompt. On iPhone or iPad, use Share, then Add to Home Screen. After the first load the service worker keeps the files for offline play.
 
-The cache name includes the version in `js/version.js` and `sw.js` (they must match). `index.html` and the manifest are fetched network-first, so a new deploy is noticed. A new worker calls `skipWaiting` and `clients.claim`. If the page was already running an older copy, a banner reads **Update available - tap to reload**. The title screen shows the version. **What's new** is the short changelog.
+The cache name includes the version in `js/version.js` and `sw.js` (they must match). Every script and the stylesheet is requested as `?v=` plus that version, and the worker asks the network first for all of them, so an update cannot mix an old script with a new page. A new worker calls `skipWaiting` and `clients.claim`, then the page reloads once. If startup throws, a banner on the page shows the error instead of a blank canvas. The title screen shows the version. **What's new** is the short changelog.
 
 **Vercel:** import the repo, leave the build command empty, and set the output directory to the project root. There is nothing to compile.
 

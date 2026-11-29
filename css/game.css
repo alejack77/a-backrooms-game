@@ -23,6 +23,18 @@ html, body {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
+#boot-error {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  top: calc(12px + env(safe-area-inset-top));
+  z-index: 40;
+  background: #f0e2a8;
+  color: #14110a;
+  padding: 14px 16px;
+  font: 16px/1.4 "Courier New", monospace;
+}
+
 #update-banner {
   position: fixed;
   left: 50%;

@@ -47,29 +47,38 @@
   }
 
   audio.unlock = function () {
-    if (!audio.ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      audio.ctx = new AC();
-      audio.master = audio.ctx.createGain();
-      audio.master.gain.value = 0.42;
-      audio.master.connect(audio.ctx.destination);
-      audio.delay = audio.ctx.createDelay(1.4);
-      audio.delay.delayTime.value = 0.37;
-      const fb = audio.ctx.createGain();
-      fb.gain.value = 0.32;
-      audio.delay.connect(fb);
-      fb.connect(audio.delay);
-      audio.wet = audio.ctx.createGain();
-      audio.wet.gain.value = 1;
-      audio.delay.connect(audio.wet);
-      audio.wet.connect(audio.master);
-      const n = audio.ctx.sampleRate * 2;
-      audio.noise = audio.ctx.createBuffer(1, n, audio.ctx.sampleRate);
-      const d = audio.noise.getChannelData(0);
-      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    if (audio.dead) return;
+    try {
+      if (!audio.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audio.ctx = new AC();
+        audio.master = audio.ctx.createGain();
+        audio.master.gain.value = 0.42;
+        audio.master.connect(audio.ctx.destination);
+        audio.delay = audio.ctx.createDelay(1.0);
+        audio.delay.delayTime.value = 0.37;
+        const fb = audio.ctx.createGain();
+        fb.gain.value = 0.32;
+        audio.delay.connect(fb);
+        fb.connect(audio.delay);
+        audio.wet = audio.ctx.createGain();
+        audio.wet.gain.value = 1;
+        audio.delay.connect(audio.wet);
+        audio.wet.connect(audio.master);
+        const n = audio.ctx.sampleRate * 2;
+        audio.noise = audio.ctx.createBuffer(1, n, audio.ctx.sampleRate);
+        const d = audio.noise.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      }
+      if (audio.ctx.state === "suspended") {
+        const resumed = audio.ctx.resume();
+        if (resumed && resumed.catch) resumed.catch(function () { audio.dead = true; audio.ctx = null; });
+      }
+    } catch (e) {
+      audio.dead = true;
+      audio.ctx = null;
     }
-    if (audio.ctx.state === "suspended") audio.ctx.resume();
   };
 
   function envGain(t, vol, attack, dur, dest) {
@@ -132,9 +141,17 @@
   };
 
   audio.start = function (name) {
-    audio.unlock();
-    if (!ctx()) return;
-    audio.stop();
+    try {
+      audio.unlock();
+      if (!ctx()) return;
+      audio.stop();
+      startBed(name);
+    } catch (e) {
+      audio.bed = null;
+    }
+  };
+
+  function startBed(name) {
     const preset = PRESETS[name] || PRESETS.hum;
     audio.mode = name;
     const t = ctx().currentTime;
@@ -222,8 +239,15 @@
   }
 
   audio.tick = function () {
-    if (!ctx() || !audio.bed) return;
-    const t = ctx().currentTime;
+    if (audio.dead || !ctx() || !audio.bed) return;
+    try {
+      tickBed();
+    } catch (e) { /* a dead audio device must not stop the frame */ }
+  };
+
+  function tickBed() {
+    let t;
+    try { t = ctx().currentTime; } catch (e) { return; }
     const preset = audio.bed.preset;
     if (preset.party && t > audio.nextNote) {
       audio.nextNote = t + partyNote();
