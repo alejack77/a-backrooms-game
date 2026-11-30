@@ -57,6 +57,7 @@
   let ghost = "";
   let ghostT = 0;
   let nien = null;
+  let below = null;
   let glimpse = null;
   let glimpseT = 5;
   let fireMouse = false;
@@ -102,6 +103,7 @@
     if (ch === "p") return 1.15;
     if (ch === "C") return level && level.courtyard ? 3.3 : level && level.ocean ? 2.5 : 1.65;
     if (ch === "W") return level && level.courtyard ? 3.3 : 1;
+    if (level && level.courtyard && (ch === "#" || ch === "X")) return 3.3;
     return 1;
   }
 
@@ -616,6 +618,7 @@
     resetParts();
     reveal();
     nien = level.nien ? { ang: level.spawn.a + 0.35, radius: 6.2, rise: 0.8, cool: 3 } : null;
+    below = level.ocean ? spawnBelow(false) : null;
     glimpse = null;
     glimpseT = 4;
     snapshot();
@@ -649,6 +652,145 @@
     e.pose = 0;
   }
 
+  function waterOpen(x, y) {
+    const ch = cell(x, y);
+    return ch === "D" || ch === "~";
+  }
+
+  function atLighthouse() {
+    if (!level || !level.lighthouse || !player) return false;
+    return Math.hypot(player.x - level.lighthouse.x, player.y - level.lighthouse.y) < 3.6;
+  }
+
+  function belowInBeam(x, y) {
+    if (!level || !level.lighthouse) return false;
+    const dx = x - level.lighthouse.x;
+    const dy = y - level.lighthouse.y;
+    const distL = Math.hypot(dx, dy);
+    if (distL < 1.2 || distL > 28) return false;
+    let diff = Math.atan2(dy, dx) - (time * 0.7 + Math.PI / 2);
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    return Math.abs(diff) < 0.22;
+  }
+
+  function spawnBelow() {
+    const ang = Math.random() * Math.PI * 2;
+    const dist = 12 + Math.random() * 6;
+    const B = {
+      x: player.x + Math.cos(ang) * dist,
+      y: player.y + Math.sin(ang) * dist,
+      a: 0,
+      mode: "lurk",
+      t: 4 + Math.random() * 6,
+      rise: 0,
+      named: false,
+      card: 0,
+      beam: 0,
+      swipe: 0
+    };
+    if (!waterOpen(B.x, B.y)) {
+      B.x = player.x + 14;
+      B.y = player.y;
+    }
+    if (level) level.below = B;
+    return B;
+  }
+
+  function parkBelowFar() {
+    if (!below || !player) return;
+    const named = below.named;
+    const ang = Math.random() * Math.PI * 2;
+    const dist = 12 + Math.random() * 8;
+    below.x = player.x + Math.cos(ang) * dist;
+    below.y = player.y + Math.sin(ang) * dist;
+    below.a = Math.random() * Math.PI * 2;
+    below.mode = "lurk";
+    below.rise = 0;
+    below.t = 8 + Math.random() * 8;
+    below.swipe = 0;
+    below.named = named;
+    if (!waterOpen(below.x, below.y)) {
+      below.x = player.x + dist;
+      below.y = player.y;
+    }
+  }
+
+  function kickToStart() {
+    if (!player || !level) return;
+    player.x = level.spawn.x;
+    player.y = level.spawn.y;
+    player.a = level.spawn.a;
+    player.pitch = 0;
+    player.invul = 1.5;
+    shake = 0.6;
+    parkBelowFar();
+    toast("The figure pulls you under. You are back where you started. Your items are still with you.");
+    toastT = 4.4;
+  }
+
+  function trySwipe() {
+    if (!below || below.mode === "swipe" || (player && player.god) || atLighthouse()) return;
+    below.mode = "swipe";
+    below.swipe = 1.35;
+    below.rise = 1;
+    ABG.audio.belowScream();
+  }
+
+  function tickBelow(dt) {
+    if (!below || !level || !level.ocean || !player || state !== "play") return;
+    if (below.card > 0) below.card -= dt;
+    if (belowInBeam(below.x, below.y)) below.beam = 0.22;
+    else below.beam = Math.max(0, below.beam - dt);
+    if (below.mode === "swipe") {
+      below.swipe -= dt;
+      below.rise = 1;
+      if (below.swipe <= 0) kickToStart();
+      return;
+    }
+    below.t -= dt;
+    const dx = player.x - below.x;
+    const dy = player.y - below.y;
+    const d = Math.hypot(dx, dy);
+    if (below.mode === "lurk") {
+      const nx = below.x + Math.cos(below.a) * 0.55 * dt;
+      const ny = below.y + Math.sin(below.a) * 0.55 * dt;
+      if (waterOpen(nx, ny)) {
+        below.x = nx;
+        below.y = ny;
+      } else below.a += 1.8;
+      if (below.t <= 0) {
+        below.mode = "rise";
+        below.t = 2.2;
+        below.rise = 0;
+        ABG.audio.belowRumble();
+      }
+      if (d > 22) below.a = Math.atan2(dy, dx);
+    } else if (below.mode === "rise") {
+      below.rise = Math.min(1, below.rise + dt / 2);
+      if (below.t <= 0) {
+        below.mode = "linger";
+        below.t = 2.4;
+      }
+      if (d < 2.3 && below.rise > 0.55) trySwipe();
+    } else if (below.mode === "linger") {
+      below.rise = 1;
+      if (d < 2.4) trySwipe();
+      if (below.t <= 0) {
+        below.mode = "sink";
+        below.t = 2;
+      }
+    } else if (below.mode === "sink") {
+      below.rise = Math.max(0, below.rise - dt / 1.8);
+      if (below.t <= 0) parkBelowFar();
+    }
+    if ((below.mode === "rise" || below.mode === "linger" || below.rise > 0.3) && d < 16 && !below.named) {
+      below.named = true;
+      below.card = 2.8;
+      ABG.audio.belowSting();
+    }
+  }
+
   function restart() {
     if (!currentDef) return;
     ABG.audio.unlock();
@@ -663,6 +805,7 @@
     resetParts();
     reveal();
     nien = level.nien ? { ang: level.spawn.a + 0.35, radius: 6.2, rise: 0.8, cool: 3 } : null;
+    below = level.ocean ? spawnBelow(false) : null;
     glimpse = null;
     glimpseT = 4;
     snapshot();
@@ -1443,7 +1586,6 @@
       if (nien.cool < 0) {
         nien.rise = 1;
         nien.cool = 7 + Math.random() * 4;
-        ABG.audio.rumble();
       }
       nien.rise = Math.max(0, nien.rise - dt * 0.25);
       nien.radius = 10 - nien.rise * 6;
@@ -1452,13 +1594,9 @@
       nien.x = nx;
       nien.y = ny;
       const nd = Math.hypot(nx - player.x, ny - player.y);
-      if (nien.rise > 0.55 && nd < 3.2) hurt(10);
-      if (nd < 12) dread = Math.max(dread, 0.45 + nien.rise * 0.4);
-      if (time - (nien.last || 0) > 2.6 && nd < 14) {
-        nien.last = time;
-        ABG.audio.rumble();
-      }
+      if (nd < 12) dread = Math.max(dread, 0.2 + nien.rise * 0.15);
     }
+    tickBelow(dt);
     if (ghostT > 0) ghostT -= dt;
     if (nearEnt && near > 0.15) {
       voiceT -= dt;
@@ -1548,6 +1686,52 @@
       for (let x = 0; x < W; x++, fx += stepX, fy += stepY) {
         let wx = fx;
         let wy = fy;
+        if (level.courtyard) {
+          const camC = (2 * x) / W - 1;
+          const rdx = dirX + planeX * camC;
+          const rdy = dirY + planeY * camC;
+          if (!isFloor) {
+            const up = 2.62 - player.eye;
+            const distC = up > 0.08 ? Math.min(40, (H * up) / p) : 0.4;
+            const sx = player.x + distC * rdx;
+            const sy = player.y + distC * rdy;
+            const sch = cell(sx | 0, sy | 0);
+            if (sch === "G" || sch === "o" || up <= 0.08) {
+              const u = ABG.clamp((horizon - y) / (H * 0.9), 0, 1);
+              const sh = th.skyHorizon || fog;
+              const st = th.skyTop || [140, 168, 186];
+              shade(y * W + x, sh[0] + (st[0] - sh[0]) * u, sh[1] + (st[1] - sh[1]) * u, sh[2] + (st[2] - sh[2]) * u, distC * 0.25, 1.05, 0);
+            } else {
+              const txc = ((sx - (sx | 0)) * TEX) & 31;
+              const tyc = ((sy - (sy | 0)) * TEX) & 31;
+              const cc = sample(level.tex.ceil, txc, tyc);
+              shade(y * W + x, cc[0], cc[1], cc[2], distC, lightAt(distC, x, 0), 0);
+            }
+            continue;
+          }
+          let distF = Math.min(40, (H * Math.max(0.08, player.eye - 1.2)) / p);
+          wx = player.x + distF * rdx;
+          wy = player.y + distF * rdy;
+          let chf = cell(wx | 0, wy | 0);
+          const onUpper = player.eye > 1 && (chf === "." || chf === "h" || chf === "t" || chf === ",");
+          if (!onUpper) {
+            distF = Math.min(40, (H * Math.max(0.08, player.eye)) / p);
+            wx = player.x + distF * rdx;
+            wy = player.y + distF * rdy;
+            chf = cell(wx | 0, wy | 0);
+          }
+          const txf = ((wx - (wx | 0)) * TEX) & 31;
+          const tyf = ((wy - (wy | 0)) * TEX) & 31;
+          let rgbF;
+          if (chf === "G") {
+            const n = ((txf * 13 + tyf * 7) & 15) - 7;
+            rgbF = [62 + n, 138 + (tyf % 9), 46 + (txf % 5)];
+          } else {
+            rgbF = sample(level.tex.floor, txf, tyf);
+          }
+          shade(y * W + x, rgbF[0], rgbF[1], rgbF[2], distF, lightAt(distF, x, 0), 0);
+          continue;
+        }
         if (level.variableFloor) {
           const cam = (2 * x) / W - 1;
           const guess = cell(wx, wy);
@@ -1652,6 +1836,7 @@
       let hit = 0;
       let perp = 1e9;
       let arch = null;
+      let win = null;
       for (let s = 0; s < 64; s++) {
         if (sideX < sideY) {
           sideX += ddx;
@@ -1671,6 +1856,19 @@
           if ((side === 0 && rx > 0) || (side === 1 && ry < 0)) texX = 31 - texX;
           arch = { dist: dist, texX: texX & 31, side: side };
           continue;
+        }
+        if (ch === "o" && level.courtyard) {
+          if (!win) {
+            let wallX = side === 0 ? player.y + dist * ry : player.x + dist * rx;
+            wallX -= Math.floor(wallX);
+            let texX = (wallX * TEX) | 0;
+            if ((side === 0 && rx > 0) || (side === 1 && ry < 0)) texX = 31 - texX;
+            win = { dist: dist, texX: texX & 31, side: side };
+            continue;
+          }
+          hit = "W";
+          perp = dist;
+          break;
         }
         if (!WALK[ch]) {
           hit = ch;
@@ -1705,8 +1903,12 @@
       if (texX > 31) texX = 31;
       if ((side === 0 && rx > 0) || (side === 1 && ry < 0)) texX = 31 - texX;
       const tex = hit === "X" ? level.tex.door : hit === "k" ? level.tex.prop : hit === "C" && level.tex.castle ? level.tex.castle : hit === "p" && level.tex.pillar ? level.tex.pillar : level.tex.wall;
-      const baseZ = level.courtyard && (hit === "W" || hit === "#" || hit === "C") ? 0 : 0;
-      const hgt = wallHeightOf(hit);
+      let baseZ = 0;
+      let hgt = wallHeightOf(hit);
+      if (level.courtyard && player.eye > 1 && hit !== "W") {
+        baseZ = 1.2;
+        hgt = 1.42;
+      }
       const yTop = horizon + (H * (player.eye - (baseZ + hgt))) / perp;
       const yBase = horizon + (H * (player.eye - baseZ)) / perp;
       const dk = side ? 0.72 : 1;
@@ -1721,6 +1923,27 @@
         let c = sample(tex, texX, texY);
         if (level.ocean && hit === "C" && texY < 3) c = [255, 244, 180];
         shade(y * W + x, c[0] * dk, c[1] * dk, c[2] * dk, perp, light, 0);
+      }
+      if (win && win.dist < perp - 0.05) {
+        const dist = win.dist;
+        const hgtW = 3.3;
+        const yTopW = horizon + (H * (player.eye - hgtW)) / dist;
+        const yBaseW = horizon + (H * player.eye) / dist;
+        const spanW = Math.max(1, yBaseW - yTopW);
+        const y0w = yTopW < 0 ? 0 : yTopW | 0;
+        const y1w = yBaseW > H ? H : yBaseW | 0;
+        const lightW = lightAt(dist, x, 0);
+        const dkW = win.side ? 0.72 : 1;
+        for (let y = y0w; y < y1w; y++) {
+          const z = player.eye - ((y + 0.5) - horizon) * dist / H;
+          if (z > 1.12 && z < 2.5) continue;
+          let texY = (((y - yTopW) * TEX) / spanW) | 0;
+          if (texY < 0) texY = 0;
+          if (texY > 31) texY = 31;
+          const c = sample(level.tex.wall, win.texX, texY);
+          shade(y * W + x, c[0] * dkW, c[1] * dkW, c[2] * dkW, dist, lightW, 0);
+        }
+        zbuf[x] = dist;
       }
     }
 
@@ -1819,6 +2042,36 @@
         alive: true,
         ghostly: true
       });
+    }
+    if (below && level.ocean) {
+      let fi = 0;
+      if (below.mode === "swipe") fi = 3;
+      else if (below.mode !== "lurk" && below.rise >= 0.45) fi = 2;
+      else if (below.mode !== "lurk") fi = 1;
+      const hh = below.mode === "lurk" ? 0.35 + 0.15 * Math.sin(time * 0.8) : 0.7 + 1.6 * (below.rise || 0);
+      const bz = (below.x - player.x) * (below.x - player.x) + (below.y - player.y) * (below.y - player.y);
+      sprites.push({
+        x: below.x,
+        y: below.y,
+        z: bz,
+        sprite: "below",
+        scale: hh * 0.92,
+        frame: fi,
+        alive: true,
+        glow: true
+      });
+      if (below.beam > 0.02) {
+        sprites.push({
+          x: below.x,
+          y: below.y,
+          z: bz * 0.98,
+          sprite: "below",
+          scale: 1.35,
+          frame: 3,
+          alive: true,
+          beamFlash: true
+        });
+      }
     }
     if (nien && nien.x != null) {
       const rise = nien.rise || 0;
@@ -1946,12 +2199,16 @@
             g *= 0.12;
             b *= 0.12;
           }
+          if (s.beamFlash) {
+            put(y * W + x, Math.min(255, r * 1.65 + 48), Math.min(255, g * 1.6 + 46), Math.min(255, b * 1.45 + 40));
+            continue;
+          }
           if (s.glow && srcSum > 400) {
             put(y * W + x, r, g, b * 0.75);
             continue;
           }
           shade(y * W + x, r, g, b, s.nien ? ty * 0.35 : ty, lit, 0);
-          if (ty < 1.75 && s.alive && (x & 1) === 0 && x + 1 < W) {
+          if (!spr.photo && ty < 1.75 && s.alive && (x & 1) === 0 && x + 1 < W) {
             shade(y * W + x + 1, b * 0.55, g * 0.12, r * 0.2, ty, lit * 0.65, 0);
           }
         }
@@ -2243,6 +2500,32 @@
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(sc, cx - pw / 2, cy - ph / 2, pw, ph);
       }
+    }
+    if (below && level && level.ocean && below.swipe > 0) {
+      ctx.fillStyle = "#000";
+      ctx.fillRect(ox, oy, dw, dh);
+      const frames = ABG.sprites.below;
+      if (frames && frames[3]) {
+        const u = Math.max(0, 1.35 - below.swipe);
+        const sh = (u > 0.15 ? 10 : 0) * Math.sin(u * 40);
+        const pw = Math.min(dw, dh) * (0.42 + u * 0.28);
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(spriteCanvas(frames[3]), ox + dw / 2 - pw / 2 + sh, oy + dh / 2 - pw / 2 + sh * 0.4, pw, pw);
+      }
+    } else if (below && below.card > 0) {
+      const a = Math.max(0, Math.min(1, below.card / 0.4, (2.8 - below.card) / 0.3));
+      ctx.globalAlpha = a;
+      ctx.fillStyle = "rgba(0,0,0,0.55)";
+      ctx.fillRect(ox, oy + dh * 0.36, dw, 64);
+      ctx.fillStyle = "#f0e6d8";
+      ctx.textAlign = "center";
+      ctx.font = "20px 'Courier New', monospace";
+      ctx.fillText("THE BELOW", ox + dw / 2, oy + dh * 0.36 + 26);
+      ctx.font = "13px 'Courier New', monospace";
+      ctx.fillStyle = "#c8c0b4";
+      ctx.fillText("It is under you, and then it is not.", ox + dw / 2, oy + dh * 0.36 + 48);
+      ctx.textAlign = "left";
+      ctx.globalAlpha = 1;
     }
     ctx.restore();
   }
@@ -2601,6 +2884,34 @@
   } catch (err) {
     if (window.ABG_report) window.ABG_report(err && err.message ? err.message : String(err));
   }
+
+  ABG.previewCourt = function (where) {
+    const i = ABG.CAMPAIGN.findIndex(function (c) { return c.id === "court"; });
+    startCampaign(i);
+    cardT = 0.01;
+    beginPlay();
+    player.flash = false;
+    player.battery = 100;
+    if (level.ents) {
+      level.ents.forEach(function (e) { e.x = 3.5; e.y = 3.5; e.alive = true; });
+    }
+    if (level.fixtures) {
+      level.fixtures.forEach(function (f) { f.x = 4.5; f.y = 4.5; });
+    }
+    if (where === "grass") {
+      const mid = (level.w / 2) | 0;
+      player.x = mid - 2.2;
+      player.y = mid + 1.4;
+      player.eye = 0.5;
+      player.falling = false;
+      player.a = -0.62;
+      player.pitch = -34;
+      return;
+    }
+    player.eye = 1.7;
+    player.falling = false;
+    player.pitch = 16;
+  };
 
   ABG.state = function () { return state; };
   Object.defineProperty(ABG, "player", { get: function () { return player; } });

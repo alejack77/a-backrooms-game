@@ -678,6 +678,82 @@
     });
   }
 
+  /* THE BELOW. Same silhouette as WORLDS th_figure (128², four frames):
+     rise offsets 0, 6, 12, 4. Seven eyes, slit mouth, two long arms, two more below.
+     Drawn at 3× and grained, coordinates unchanged. */
+  function belowPhoto(frame) {
+    const S = 3;
+    const rise = [0, 6, 12, 4][frame] * S;
+    const spr = photoSprite(128 * S, 128 * S, function (g, w, h) {
+      function X(x) { return x * S; }
+      function Y(y) { return y * S; }
+      g.lineCap = "butt";
+      g.lineJoin = "miter";
+      g.fillStyle = "rgba(8,6,8,1)";
+      g.beginPath();
+      g.moveTo(X(40), Y(120));
+      g.lineTo(X(88), Y(120));
+      g.lineTo(X(80), Y(60) - rise);
+      g.lineTo(X(64), Y(40) - rise);
+      g.lineTo(X(48), Y(60) - rise);
+      g.closePath();
+      g.fill();
+      g.save();
+      g.beginPath();
+      g.ellipse(X(64), Y(70) - rise, X(28), Y(36), 0, 0, 6.2832);
+      g.clip();
+      const body = g.createRadialGradient(X(56), Y(56) - rise, 6, X(64), Y(72) - rise, Y(44));
+      body.addColorStop(0, "rgba(32,36,52,1)");
+      body.addColorStop(0.45, "rgba(16,18,28,1)");
+      body.addColorStop(1, "rgba(6,6,10,1)");
+      g.fillStyle = body;
+      g.fillRect(0, 0, w, h);
+      g.restore();
+      g.save();
+      g.beginPath();
+      g.ellipse(X(64), Y(36) - rise, X(16), Y(18), 0, 0, 6.2832);
+      g.clip();
+      const face = g.createRadialGradient(X(60), Y(30) - rise, 2, X(64), Y(38) - rise, X(22));
+      face.addColorStop(0, "rgba(226,224,220,1)");
+      face.addColorStop(0.55, "rgba(180,190,200,1)");
+      face.addColorStop(1, "rgba(132,140,150,1)");
+      g.fillStyle = face;
+      g.fillRect(0, 0, w, h);
+      g.restore();
+      [[54, 30], [64, 28], [74, 30], [58, 36], [70, 36], [50, 38], [78, 38]].forEach(function (e) {
+        const ex = X(e[0]);
+        const ey = Y(e[1]) - rise;
+        g.fillStyle = "rgba(214,208,202,1)";
+        g.beginPath();
+        g.ellipse(ex, ey, X(3), Y(3), 0, 0, 6.2832);
+        g.fill();
+        g.fillStyle = "rgba(8,6,8,1)";
+        g.beginPath();
+        g.arc(ex, ey, S * 0.7, 0, 6.2832);
+        g.fill();
+      });
+      g.strokeStyle = "rgba(8,6,8,1)";
+      g.lineWidth = 2 * S;
+      g.beginPath();
+      g.moveTo(X(56), Y(48) - rise);
+      g.lineTo(X(72), Y(50) - rise);
+      g.stroke();
+      function arm(pts, width, color) {
+        g.strokeStyle = color;
+        g.lineWidth = width;
+        g.beginPath();
+        pts.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); });
+        g.stroke();
+      }
+      arm([[X(48), Y(70) - rise], [X(30), Y(40) - rise], [X(18), Y(16) - rise], [X(10), Y(4)]], 3 * S, "rgba(20,24,36,1)");
+      arm([[X(80), Y(70) - rise], [X(100), Y(44) - rise], [X(114), Y(20) - rise], [X(124), Y(6)]], 3 * S, "rgba(20,24,36,1)");
+      arm([[X(60), Y(80) - rise], [X(40), Y(90)], [X(20), Y(110)]], 2 * S, "rgba(16,18,28,1)");
+      arm([[X(68), Y(80) - rise], [X(90), Y(92)], [X(110), Y(112)]], 2 * S, "rgba(16,18,28,1)");
+    });
+    spr.photo = true;
+    return spr;
+  }
+
   function nienHead() {
     return painter(48, 28, function (p, rect, ell) {
       ell(24, 16, 20, 10, [16, 28, 32]);
@@ -768,9 +844,9 @@
         const jointY = cy - 78 - Math.max(0, lift);
         const handX = cx + L.side * reach;
         const handY = cy + 6 + lift * 0.25;
-        limbCurve(g, hipX, hipY, jointX, jointY, handX, handY, i > 1 ? 6.5 : 5.5, "rgba(112,72,64,0.94)");
-        g.strokeStyle = "rgba(74,48,44,0.9)";
-        g.lineWidth = 1.3;
+        limbCurve(g, hipX, hipY, jointX, jointY, handX, handY, i > 1 ? 2.6 : 2.2, "rgba(150,112,98,0.95)");
+        g.strokeStyle = "rgba(90,58,52,0.95)";
+        g.lineWidth = 1.05;
         const ang = L.side > 0 ? 0.5 : Math.PI - 0.5;
         for (let f = -2; f <= 2; f++) {
           g.beginPath();
@@ -778,55 +854,66 @@
           g.lineTo(handX + Math.cos(ang + f * 0.26) * 34, handY + Math.sin(ang + f * 0.22) * 26);
           g.stroke();
         }
-        g.fillStyle = "rgba(62,8,12,0.5)";
+        g.fillStyle = "rgba(62,8,12,0.65)";
         g.beginPath();
-        g.ellipse(jointX, jointY, 6, 3.5, L.side * 0.4, 0, 6.3);
+        g.ellipse(jointX, jointY, 3.2, 2.2, L.side * 0.4, 0, 6.3);
         g.fill();
       });
-      const belly = g.createRadialGradient(cx - 8, cy - 8, 8, cx, cy, 120);
-      belly.addColorStop(0, "rgba(214,184,168,0.96)");
-      belly.addColorStop(0.28, "rgba(156,108,96,0.92)");
-      belly.addColorStop(0.62, "rgba(48,22,20,0.55)");
-      belly.addColorStop(1, "rgba(0,0,0,0)");
-      g.fillStyle = belly;
+      g.strokeStyle = "rgba(168,130,116,0.95)";
+      g.lineWidth = 3.2;
+      g.lineCap = "round";
       g.beginPath();
-      g.ellipse(cx, cy, 116, 62, 0, 0, 6.3);
-      g.fill();
-      g.strokeStyle = "rgba(70,36,34,0.4)";
-      g.lineWidth = 1.1;
-      for (let i = -3; i <= 3; i++) {
+      g.moveTo(cx - 70, cy + 8);
+      g.quadraticCurveTo(cx, cy - 18, cx + 72, cy + 10);
+      g.stroke();
+      g.strokeStyle = "rgba(90,48,44,0.8)";
+      g.lineWidth = 1.15;
+      for (let i = -4; i <= 4; i++) {
+        const rib = 18 + Math.abs(i) * 4;
         g.beginPath();
-        g.ellipse(cx, cy + i * 8, 78 - Math.abs(i) * 8, 7, 0, 0.15, Math.PI - 0.15);
+        g.moveTo(cx - rib, cy + i * 3.2);
+        g.quadraticCurveTo(cx, cy + i * 3.2 - 7, cx + rib, cy + i * 3.2 + 1);
         g.stroke();
       }
-      g.fillStyle = "rgba(78,10,14,0.5)";
+      g.fillStyle = "rgba(176,140,126,0.9)";
       g.beginPath();
-      g.ellipse(cx + 16, cy + 10, 22, 8, 0.5, 0, 6.3);
+      g.ellipse(cx - 62, cy + 6, 7, 4, -0.4, 0, 6.3);
+      g.ellipse(cx + 64, cy + 8, 7, 4, 0.4, 0, 6.3);
+      g.fill();
+      g.strokeStyle = "rgba(150,110,98,0.95)";
+      g.lineWidth = 2.4;
+      g.beginPath();
+      g.moveTo(cx + 8, cy + 6);
+      g.quadraticCurveTo(cx + 18, cy + 36, cx + 6, cy + 58);
+      g.stroke();
+      g.fillStyle = "rgba(70,10,14,0.7)";
+      g.beginPath();
+      g.ellipse(cx - 20, cy + 4, 10, 3, 0.6, 0, 6.3);
       g.fill();
       const hx = cx + 4;
-      const hy = cy + 78;
-      const head = g.createRadialGradient(hx, hy - 4, 4, hx, hy, 48);
-      head.addColorStop(0, "rgba(198,164,150,0.96)");
-      head.addColorStop(0.55, "rgba(84,48,42,0.75)");
+      const hy = cy + 86;
+      const head = g.createRadialGradient(hx, hy - 2, 3, hx, hy, 26);
+      head.addColorStop(0, "rgba(186,152,138,0.96)");
+      head.addColorStop(0.6, "rgba(70,40,36,0.7)");
       head.addColorStop(1, "rgba(0,0,0,0)");
       g.fillStyle = head;
       g.beginPath();
-      g.ellipse(hx, hy, 30, 40, 0.08, 0, 6.3);
+      g.ellipse(hx, hy, 16, 20, 0.12, 0, 6.3);
       g.fill();
-      g.fillStyle = "rgba(24,12,12,0.9)";
+      g.fillStyle = "rgba(22,10,10,0.92)";
       g.beginPath();
-      g.ellipse(hx, hy + 24, 28, 14, 0, 0, 6.3);
+      g.ellipse(hx, hy + 12, 14, 7, 0, 0, 6.3);
       g.fill();
-      g.fillStyle = "rgba(16,4,6,0.95)";
+      g.fillStyle = "rgba(12,4,6,0.96)";
       g.beginPath();
-      g.ellipse(hx, hy - 6, 11, 7, 0, 0, 6.3);
+      g.ellipse(hx, hy - 4, 6, 4, 0, 0, 6.3);
       g.fill();
-      g.fillStyle = "rgba(110,16,18,0.85)";
-      g.fillRect(hx - 1.2, hy - 4, 2.4, 28);
-      g.fillStyle = "rgba(8,4,6,0.92)";
+      g.fillStyle = "rgba(96,14,16,0.9)";
+      g.fillRect(hx - 0.8, hy - 2, 1.6, 16);
+      g.fillStyle = "rgba(8,4,6,0.95)";
       g.beginPath();
-      g.ellipse(hx - 9, hy + 8, 5, 2.4, -0.2, 0, 6.3);
-      g.ellipse(hx + 10, hy + 10, 5, 2.4, 0.2, 0, 6.3);
+      g.ellipse(hx - 5, hy + 3, 2.4, 1.4, -0.2, 0, 6.3);
+      g.ellipse(hx + 5, hy + 4, 2.4, 1.4, 0.2, 0, 6.3);
       g.fill();
     });
   }
@@ -1069,6 +1156,7 @@
     faceling: [0, 1, 2, 1].map(photoHuman({ blood: true, hi: "rgba(60,56,54,0.92)", head: "rgba(160,146,134,0.9)" })),
     wretch: [0, 1, 2, 1].map(photoHuman({ eyes: true, blood: true, hi: "rgba(42,32,28,0.94)", head: "rgba(120,100,88,0.88)" })),
     clump: [0, 1, 2, 3].map(photoHuman({ w: 200, h: 160, bulk: 50, blood: true, eyes: true, hi: "rgba(40,28,26,0.92)" })),
+    below: [0, 1, 2, 3].map(belowPhoto),
     nienHead: [photoHuman({ w: 220, h: 120, bulk: 60, eyes: true, eye: "rgba(170,200,190,0.8)", hi: "rgba(16,28,32,0.95)" })(0)],
     nienBody: [photoHuman({ w: 180, h: 80, bulk: 50, hi: "rgba(12,22,26,0.95)" })(0)],
     smear: [smear()],

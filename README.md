@@ -70,7 +70,7 @@ Almond water has sips. A battery shows the percent it still holds and fills the 
 6. Level 4 — Abandoned Office. One floor of low cubicles.
 7. Level 5 — Terror Hotel. A long hall of rooms.
 8. Level 6 — Lights Out. Pitch dark. Smilers only show when the light is off.
-9. Level 7 — Thalassophobia. Endless dark water. Swim toward the lighthouse. The giant nien circles below.
+9. Level 7 — Thalassophobia. Endless dark water. Swim to the lighthouse, which is safe. The Below passes under you and rises. The giant nien circles, and only watches.
 10. Level 8 — Cave System.
 11. Level 9 — Suburbs at Night.
 12. Level 10 — The Bumper Crop. An open wheat field and a barn.

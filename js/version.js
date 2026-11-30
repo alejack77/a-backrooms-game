@@ -1,6 +1,14 @@
 /* Keep this string identical to VERSION in sw.js */
-window.ABG_VERSION = "8";
+window.ABG_VERSION = "9";
 window.ABG_CHANGELOG = [
+  {
+    version: "9",
+    notes: [
+      "The crawler is starved. The belly is gone: ribs, hip bones, a thin spine, and a long neck under the upside-down head.",
+      "In Thalassophobia the thing under the water is The Below. It passes beneath you, rises, and if you are close when it is up you are back at the start with your items. The lighthouse is safe. The giant nien only watches.",
+      "Level 188 is one office ring around a single grass court. The middle is open sky, not a building, and nothing stands outside the outer wall."
+    ]
+  },
   {
     version: "8",
     notes: [

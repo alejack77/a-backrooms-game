@@ -483,46 +483,57 @@
       return map;
     },
     courtyard: function (w, h) {
+      /* One ring-shaped office. Everything outside the ring stays solid wall,
+         which is the end of the level. The hole in the middle is only grass. */
       const map = fill(w, h, "#");
       const g0 = 12;
       const g1 = w - 13;
-      for (let y = 2; y < h - 2; y++) {
-        for (let x = 2; x < w - 2; x++) {
-          const inGrass = x >= g0 && x <= g1 && y >= g0 && y <= g1;
-          const onInner = (x === g0 - 1 || x === g1 + 1) && y >= g0 - 1 && y <= g1 + 1
-            || (y === g0 - 1 || y === g1 + 1) && x >= g0 - 1 && x <= g1 + 1;
-          if (inGrass) map[y][x] = "G";
-          else if (onInner) map[y][x] = "W";
-          else map[y][x] = ".";
-        }
+      const mid = (g0 + g1) >> 1;
+      const c0 = g0 - 4;
+      const c1 = g1 + 4;
+      for (let y = g0; y <= g1; y++) {
+        for (let x = g0; x <= g1; x++) map[y][x] = "G";
       }
-      for (let i = g0; i <= g1; i++) {
-        const open = i % 3 === 0;
+      for (let i = g0 - 1; i <= g1 + 1; i++) {
+        const open = i >= g0 && i <= g1 && (i % 2 === 0);
         map[g0 - 1][i] = open ? "o" : "W";
         map[g1 + 1][i] = open ? "o" : "W";
         map[i][g0 - 1] = open ? "o" : "W";
         map[i][g1 + 1] = open ? "o" : "W";
       }
       map[g0 - 1][g0 - 1] = map[g0 - 1][g1 + 1] = map[g1 + 1][g0 - 1] = map[g1 + 1][g1 + 1] = "W";
-      function room(x, y, rw, rh, doorX, doorY) {
-        for (let yy = y; yy < y + rh; yy++) for (let xx = x; xx < x + rw; xx++) {
-          const edge = xx === x || yy === y || xx === x + rw - 1 || yy === y + rh - 1;
-          map[yy][xx] = edge ? "#" : ".";
+      for (let y = c0; y <= c1; y++) {
+        for (let x = c0; x <= c1; x++) {
+          const inner = x >= g0 - 1 && x <= g1 + 1 && y >= g0 - 1 && y <= g1 + 1;
+          if (!inner) map[y][x] = ".";
         }
-        map[doorY][doorX] = ".";
       }
-      room(3, 4, 5, 4, 7, 5);
-      room(w - 8, 4, 5, 4, w - 8, 5);
-      room(3, h - 8, 5, 4, 7, h - 6);
-      room(w - 8, h - 8, 5, 4, w - 8, h - 6);
-      const mid = (g0 + g1) >> 1;
-      map[g0 + 2][mid] = "X";
-      map[g0 + 3][mid] = "G";
+      function room(x, y, rw, rh, doorX, doorY) {
+        for (let yy = y; yy < y + rh; yy++) {
+          for (let xx = x; xx < x + rw; xx++) {
+            if (yy <= 0 || xx <= 0 || yy >= h - 1 || xx >= w - 1) continue;
+            const edge = xx === x || yy === y || xx === x + rw - 1 || yy === y + rh - 1;
+            map[yy][xx] = edge ? "#" : ".";
+          }
+        }
+        if (doorY > 0 && doorX > 0 && doorY < h - 1 && doorX < w - 1) map[doorY][doorX] = ".";
+      }
+      for (let x = c0 + 1; x + 5 < c1; x += 7) {
+        if (Math.abs(x + 2 - mid) < 3) continue;
+        room(x, c0 - 4, 5, 4, x + 2, c0 - 1);
+        room(x, c1 + 1, 5, 4, x + 2, c1 + 1);
+      }
+      for (let y = c0 + 1; y + 5 < c1; y += 7) {
+        room(c0 - 4, y, 4, 5, c0 - 1, y + 2);
+        room(c1 + 1, y, 4, 5, c1 + 1, y + 2);
+      }
+      map[c0 - 1][mid] = ".";
+      map[c0 - 2][mid] = "X";
       map[g1 + 1][mid] = "o";
       map.meta = {
         spawn: { x: mid + 0.5, y: g1 + 3.5, a: -Math.PI / 2, eye: 1.7 },
-        approach: { x: mid, y: g0 + 3 },
-        door: { x: mid, y: g0 + 2 },
+        approach: { x: mid, y: c0 - 1 },
+        door: { x: mid, y: c0 - 2 },
         courtyard: true
       };
       return map;
@@ -831,9 +842,9 @@
       audio: "wind", mode: "fluorescent", ambient: 0.7, fog: col(170, 176, 170), fogK: 0.04,
       lamps: false, drain: 0.6, particles: "dust", speed: 2.55,
       sky: true, skyHorizon: col(210, 214, 208), skyTop: col(140, 168, 186),
-      wallStyle: "window", floorStyle: "grass", ceilStyle: "tile",
+      wallStyle: "window", floorStyle: "carpet", ceilStyle: "tile",
       wall: col(186, 184, 170), wall2: col(90, 88, 80),
-      floor: col(70, 110, 62), floor2: col(40, 70, 36),
+      floor: col(92, 84, 68), floor2: col(52, 46, 38),
       ceil: col(200, 204, 198),
       names: ["Window Court", "Many Panes", "Atrium"]
     }),
@@ -896,7 +907,7 @@
       blurb: "No lamps. If you see eyes, they already saw you.",
       enemies: [{ type: "smiler", n: 2 }, { type: "grinner", n: 1 }, { type: "duller", n: 1 }, { type: "wretch", n: 1 }] }),
     spec({ id: "sea", theme: "sea", seed: 7707, name: "Level 7", title: "Thalassophobia", gen: "ocean", w: 45, h: 45,
-      blurb: "No floor you can trust. Swim. The lighthouse is the only landmark. Something huge is under you." }),
+      blurb: "No floor you can trust. Swim. The lighthouse is safe. Something is under you." }),
     spec({ id: "cave", theme: "cave", seed: 8808, name: "Level 8", title: "Cave System", gen: "cave", solids: 10,
       blurb: "Low stone. Dripping. The dark between the rocks is occupied.",
       enemies: [{ type: "hound", n: 2 }, { type: "starved", n: 2 }, { type: "rat", n: 2 }] }),
@@ -994,7 +1005,7 @@
     office: "The chairs are pushed in. The last log is 11-03-1999.",
     hotel: "These room keys are not your room key. Read the name.",
     dark: "If you can see the smile, the light is already off.",
-    sea: "Swim to the light. Do not look down for long.",
+    sea: "Swim to the light. The lighthouse is safe. Do not let it rise next to you.",
     cave: "Low stone. The dripping is not always water.",
     suburb: "The houses are empty. The lawns are not.",
     wheat: "The barn door faces the wrong wind.",
