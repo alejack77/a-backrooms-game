@@ -70,6 +70,16 @@
         audio.noise = audio.ctx.createBuffer(1, n, audio.ctx.sampleRate);
         const d = audio.noise.getChannelData(0);
         for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+        const drone = audio.ctx.createOscillator();
+        drone.type = "sine";
+        drone.frequency.value = 42;
+        const dg = audio.ctx.createGain();
+        dg.gain.value = 0;
+        drone.connect(dg);
+        dg.connect(audio.master);
+        drone.start();
+        audio.droneGain = dg;
+        audio.droneOsc = drone;
       }
       if (audio.ctx.state === "suspended") {
         const resumed = audio.ctx.resume();
@@ -248,6 +258,11 @@
   function tickBed() {
     let t;
     try { t = ctx().currentTime; } catch (e) { return; }
+    if (audio.droneGain) {
+      const amt = Math.max(0, (audio.dread || 0) - 0.08);
+      audio.droneGain.gain.setTargetAtTime(amt * 0.055, t, 0.25);
+      if (audio.droneGain.gain.value > 0.01) audio.droneOsc && (audio.droneOsc.frequency.setTargetAtTime(36 + amt * 18, t, 0.4));
+    }
     const preset = audio.bed.preset;
     if (preset.party && t > audio.nextNote) {
       audio.nextNote = t + partyNote();

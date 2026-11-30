@@ -1,5 +1,5 @@
 /* Version must match ABG_VERSION in js/version.js */
-const VERSION = "5";
+const VERSION = "6";
 const CACHE = "backrooms-v" + VERSION;
 const Q = "?v=" + VERSION;
 

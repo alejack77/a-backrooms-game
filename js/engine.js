@@ -57,6 +57,8 @@
   let ghost = "";
   let ghostT = 0;
   let nien = null;
+  let glimpse = null;
+  let glimpseT = 5;
   let fireMouse = false;
   let fireTouch = false;
   let usePulse = false;
@@ -614,6 +616,8 @@
     resetParts();
     reveal();
     nien = level.nien ? { ang: level.spawn.a + 0.35, radius: 6.2, rise: 0.8, cool: 3 } : null;
+    glimpse = null;
+    glimpseT = 4;
     snapshot();
   }
 
@@ -639,6 +643,8 @@
     resetParts();
     reveal();
     nien = level.nien ? { ang: level.spawn.a + 0.35, radius: 6.2, rise: 0.8, cool: 3 } : null;
+    glimpse = null;
+    glimpseT = 4;
     snapshot();
     toast("You are back at the start of this level.");
   }
@@ -897,9 +903,10 @@
     if (proto.jerky) {
       e.jerk = (e.jerk || 0) - dt;
       if (e.jerk > 0) return;
-      e.jerk = 0.12 + Math.random() * 0.18;
-      e.pose = (e.pose || 0) + 1;
-      stepToward(e, tx, ty, speed, 0.2, pass);
+      const skip = Math.random() < 0.22;
+      e.jerk = skip ? 0.42 + Math.random() * 0.28 : 0.07 + Math.random() * 0.1;
+      e.pose = (e.pose || 0) + (skip ? 2 : 1);
+      stepToward(e, tx, ty, speed, skip ? 0.46 : 0.14, pass);
       return;
     }
     e.pose = (e.pose || 0) + dt * 8;
@@ -916,6 +923,22 @@
     const ang = player.a + (e.peekSide || 1) * lean;
     const dist = Math.max(2.3, Math.min(d, 5.2));
     creepMove(e, proto, player.x + Math.cos(ang) * dist, player.y + Math.sin(ang) * dist, proto.speed, dt);
+  }
+
+  function lungeCloser(e) {
+    const dx = player.x - e.x;
+    const dy = player.y - e.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    if (dist < 1.35) return;
+    const step = Math.min(1.35, dist * 0.42);
+    const nx = e.x + (dx / dist) * step;
+    const ny = e.y + (dy / dist) * step;
+    if (!WALK[cell(nx, ny)]) return;
+    if (inView({ x: nx, y: ny })) return;
+    e.x = nx;
+    e.y = ny;
+    e.pose = (e.pose || 0) + 2;
+    ABG.audio.voice("breath");
   }
 
   function updateEnt(e, dt) {
@@ -939,6 +962,15 @@
     }
     const d = Math.hypot(e.x - player.x, e.y - player.y);
     const see = d < proto.sight && los(player.x, player.y, e.x, e.y);
+    let rel = Math.atan2(e.y - player.y, e.x - player.x) - player.a;
+    while (rel > Math.PI) rel -= Math.PI * 2;
+    while (rel < -Math.PI) rel += Math.PI * 2;
+    e.gaze = rel;
+    if (inView(e)) e.seenFor = (e.seenFor || 0) + dt;
+    else {
+      if ((e.seenFor || 0) > 0.18 && (proto.freezeWatch || proto.onlyDark)) lungeCloser(e);
+      e.seenFor = 0;
+    }
     if (proto.cling) {
       const up = !inView(e) && d < 12;
       e.cling = (e.cling || 0) + ((up ? 1 : 0) - (e.cling || 0)) * Math.min(1, dt * 1.6);
@@ -1212,13 +1244,13 @@
         ABG.audio.giggle();
       }
     }
-    if (hidden > 2.4 && hidden < 10) {
+    if (player.moving && hidden > 2.4 && hidden < 10) {
       footT -= dt;
       if (footT <= 0) {
-        footT = 0.75 + Math.random() * 0.7;
+        footT = 0.62 + Math.random() * 0.45;
         ABG.audio.distant();
       }
-    }
+    } else footT = 0.35;
     let near = 0;
     let nearEnt = null;
     level.ents.forEach(function (en) {
@@ -1231,6 +1263,28 @@
       }
     });
     dread = near;
+    ABG.audio.dread = near;
+    if (!level.safe) {
+      if (glimpse) {
+        glimpse.life -= dt;
+        if (glimpse.life <= 0 || Math.hypot(glimpse.x - player.x, glimpse.y - player.y) < 2.6) glimpse = null;
+      }
+      glimpseT -= dt;
+      if (!glimpse && glimpseT <= 0) {
+        glimpseT = 8 + Math.random() * 7;
+        const dx = Math.cos(player.a);
+        const dy = Math.sin(player.a);
+        for (let s = 8; s <= 13; s += 1) {
+          const x = player.x + dx * s;
+          const y = player.y + dy * s;
+          if (!WALK[cell(x, y)]) break;
+          if (s >= 9 && los(player.x, player.y, x, y)) {
+            const kind = level.themeId === "dark" ? "smiler" : level.themeId === "fun" ? "party" : level.themeId === "pipe" ? "pressure" : "figure";
+            glimpse = { x: x, y: y, life: 0.42, sprite: kind };
+          }
+        }
+      }
+    }
     const flick = (function () {
       if (!level.theme.flicker) return 1;
       const gt = time % 12;
@@ -1563,10 +1617,11 @@
         hover: (proto.hover || 0) + (proto.cling === "wall" ? cling * 0.35 : cling * 0.85),
         flip: proto.cling === "ceiling" && cling > 0.62,
         tint: proto.tint,
-        frame: e.state === "notice" ? 0 : (e.pose || 0),
+        frame: (e.frozen || ((e.pose || 0) % 6 === 0) ? 2 : 0) + ((e.gaze || 0) > 0.05 ? 1 : 0),
         hurt: e.hurt > 0,
         dead: e.dead || 0,
         alive: e.alive,
+        glow: !!proto.glow,
         moving: !e.frozen
       });
     });
@@ -1613,6 +1668,18 @@
         frame: used ? 1 : 0
       });
     });
+    if (glimpse && glimpse.life > 0) {
+      sprites.push({
+        x: glimpse.x,
+        y: glimpse.y,
+        z: (glimpse.x - player.x) * (glimpse.x - player.x) + (glimpse.y - player.y) * (glimpse.y - player.y),
+        sprite: glimpse.sprite,
+        scale: 1.05,
+        frame: 0,
+        alive: true,
+        ghostly: true
+      });
+    }
     if (nien && nien.x != null) {
       const rise = nien.rise || 0;
       for (let i = 0; i < 6; i++) {
@@ -1684,14 +1751,32 @@
             g = 240;
             b = 220;
           }
+          const srcSum = r + g + b;
           if (s.glow) {
-            const gl = 0.75 + 0.35 * Math.sin(time * 6);
+            const gl = 0.85 + 0.15 * Math.sin(time * 6);
             r *= gl;
             g *= gl;
-            b *= gl * 0.7;
+            b *= gl;
+          }
+          if (s.ghostly) {
+            r = r * 0.45 + 180;
+            g = g * 0.45 + 170;
+            b = b * 0.35 + 120;
           }
           const lit = s.nien ? Math.max(0.85, lightAt(ty, x, 0)) : lightAt(ty, x, 0);
+          if (s.alive && !s.nien && !s.glow && lit < 0.32 && srcSum < 400) {
+            r *= 0.12;
+            g *= 0.12;
+            b *= 0.12;
+          }
+          if (s.glow && srcSum > 400) {
+            put(y * W + x, r, g, b * 0.75);
+            continue;
+          }
           shade(y * W + x, r, g, b, s.nien ? ty * 0.35 : ty, lit, 0);
+          if (ty < 1.75 && s.alive && (x & 1) === 0 && x + 1 < W) {
+            shade(y * W + x + 1, b * 0.55, g * 0.12, r * 0.2, ty, lit * 0.65, 0);
+          }
         }
       }
     });
@@ -1952,7 +2037,13 @@
       ctx.fillRect(ox, oy, dw, dh);
     }
     if (dread > 0.22 && state === "play") {
+      const pulse = 0.55 + 0.45 * Math.sin(time * 2.8);
       ctx.fillStyle = "rgba(180,255,190," + (0.04 + dread * 0.08) + ")";
+      ctx.fillRect(ox, oy, dw, dh);
+      const vg = ctx.createRadialGradient(cx, cy, dw * 0.18, cx, cy, dw * 0.62);
+      vg.addColorStop(0, "rgba(0,0,0,0)");
+      vg.addColorStop(1, "rgba(0,0,0," + (dread * 0.62 * pulse) + ")");
+      ctx.fillStyle = vg;
       ctx.fillRect(ox, oy, dw, dh);
       const specks = 8 + (dread * 28) | 0;
       for (let i = 0; i < specks; i++) {

@@ -1,6 +1,12 @@
 /* Keep this string identical to VERSION in sw.js */
-window.ABG_VERSION = "5";
+window.ABG_VERSION = "6";
 window.ABG_CHANGELOG = [
+  {
+    version: "6",
+    notes: [
+      "The things in the halls are worse. They stutter, freeze when you look, and step closer when you look away. Up close the picture splits. The Poolrooms are still empty."
+    ]
+  },
   {
     version: "5",
     notes: [
