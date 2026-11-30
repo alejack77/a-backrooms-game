@@ -627,6 +627,26 @@
     document.body.classList.add("playing");
     hideScreen();
     if (level.safe) toast("Quiet here. The water will put you back together.");
+    else parkStealer();
+  }
+
+  function parkStealer() {
+    const e = level.ents.filter(function (en) { return en.alive && en.type === "stealer"; })[0];
+    if (!e) return;
+    const dx = Math.cos(player.a);
+    const dy = Math.sin(player.a);
+    let spot = null;
+    for (let s = 5; s < 16; s += 0.5) {
+      const x = player.x + dx * s;
+      const y = player.y + dy * s;
+      if (!WALK[cell(x, y)]) break;
+      if (!WALK[cell(x + dy, y - dx)] || !WALK[cell(x - dy, y + dx)]) spot = { x: x, y: y };
+    }
+    if (!spot) return;
+    e.x = spot.x;
+    e.y = spot.y;
+    e.phase = "grip";
+    e.pose = 0;
   }
 
   function restart() {
@@ -909,7 +929,7 @@
       stepToward(e, tx, ty, speed, skip ? 0.46 : 0.14, pass);
       return;
     }
-    e.pose = (e.pose || 0) + dt * 8;
+    e.pose = (e.pose || 0) + dt * 2.2;
     stepToward(e, tx, ty, speed, dt, pass);
   }
 
@@ -930,7 +950,7 @@
     const dy = player.y - e.y;
     const dist = Math.hypot(dx, dy) || 1;
     if (dist < 1.35) return;
-    const step = Math.min(1.35, dist * 0.42);
+    const step = Math.min(0.55, dist * 0.22);
     const nx = e.x + (dx / dist) * step;
     const ny = e.y + (dy / dist) * step;
     if (!WALK[cell(nx, ny)]) return;
@@ -948,9 +968,10 @@
     if (e.hurt > 0) e.hurt -= dt;
     e.twitchT = (e.twitchT || 0) - dt;
     if (e.twitchT <= 0) {
-      e.twitchT = 0.05 + Math.random() * 0.07;
-      e.twitchX = (Math.random() - 0.5) * 0.07;
-      e.twitchY = (Math.random() - 0.5) * 0.05;
+      e.twitchT = 0.22;
+      const j = e.type === "crawler" && e.scuttle ? 0.04 : 0.008;
+      e.twitchX = (Math.random() - 0.5) * j;
+      e.twitchY = (Math.random() - 0.5) * j * 0.5;
     }
     if (player.hiding) {
       wander(e, dt, (proto.speed || 1) * 0.35);
@@ -971,6 +992,107 @@
       if ((e.seenFor || 0) > 0.18 && (proto.freezeWatch || proto.onlyDark)) lungeCloser(e);
       e.seenFor = 0;
     }
+    if (proto.spider) {
+      e.skitter = (e.skitter || 0) - dt;
+      if (e.skitter <= 0) {
+        e.scuttle = !e.scuttle;
+        e.skitter = e.scuttle ? 0.14 + Math.random() * 0.08 : 0.32 + Math.random() * 0.4;
+        e.pose = (e.pose || 0) + 1;
+      }
+          e.facing = !!see;
+          if (see) e.pose = 2 + ((e.pose || 0) % 2);
+      if (e.scuttle && !heldStill(e, proto)) {
+        if (see) stepToward(e, player.x, player.y, proto.speed * 2.2, dt);
+        else wander(e, dt, proto.speed);
+        e.trailT = (e.trailT || 0) - dt;
+        if (e.trailT <= 0) {
+          e.trailT = 0.14;
+          e.trail = e.trail || [];
+          e.trail.push({ x: e.x, y: e.y });
+          if (e.trail.length > 5) e.trail.shift();
+        }
+      } else e.frozen = true;
+      if (!heldStill(e, proto)) touchPlayer(e, proto.dmg);
+      return;
+    }
+    if (proto.ai === "door") {
+      if (!e.phase) e.phase = "grip";
+      if (e.phase === "grip") {
+        e.frozen = true;
+        e.pose = 0;
+        if ((!inView(e) && d < 12) || (see && d < 4.8)) {
+          e.phase = "peek";
+          e.timer = 1.15;
+          ABG.audio.voice("whisper");
+        }
+      } else if (e.phase === "peek") {
+        e.frozen = true;
+        e.pose = 1;
+        e.timer -= dt;
+        if (e.timer <= 0) e.phase = "step";
+      } else {
+        e.pose = 2;
+        creepMove(e, proto, player.x, player.y, proto.speed, dt);
+        if (!see && d > 10) e.phase = "grip";
+      }
+      touchPlayer(e, proto.dmg);
+      return;
+    }
+    if (proto.ai === "statue") {
+      if (inView(e)) e.frozen = true;
+      else creepMove(e, proto, player.x, player.y, proto.speed, dt);
+      touchPlayer(e, proto.dmg);
+      return;
+    }
+    if (proto.ai === "duller") {
+      const side = e.peekSide || (e.peekSide = Math.random() < 0.5 ? -1 : 1);
+      const ang = player.a + side * (player.flash ? 0.72 : 0.35);
+      const tx = player.x + Math.cos(ang) * 3.4;
+      const ty = player.y + Math.sin(ang) * 3.4;
+      if (WALK[cell(tx, ty)]) creepMove(e, proto, tx, ty, proto.speed, dt);
+      else wander(e, dt, proto.speed * 0.6);
+      if (d < 1.2) touchPlayer(e, proto.dmg);
+      return;
+    }
+    if (proto.ai === "jerry") {
+      wander(e, dt, proto.speed);
+      e.pose = (e.pose || 0) + dt;
+      if (d < 3.2) {
+        e.talk = (e.talk || 0) - dt;
+        if (e.talk <= 0) {
+          e.talk = 4;
+          ABG.audio.voice("breath");
+          ghost = "jerry";
+          ghostT = 1.1;
+        }
+      }
+      return;
+    }
+    if (proto.ai === "watch") {
+      if (player.moving && d < 8 && see) creepMove(e, proto, player.x, player.y, proto.speed + 0.4, dt);
+      else wander(e, dt, proto.speed * 0.65);
+      if (player.moving) touchPlayer(e, proto.dmg);
+      return;
+    }
+    if (proto.ai === "scratch") {
+      if (player.moving && see) creepMove(e, proto, player.x, player.y, proto.speed, dt);
+      else {
+        e.frozen = true;
+        e.scratch = (e.scratch || 1) - dt;
+        if (e.scratch <= 0) {
+          e.scratch = 1.4;
+          ABG.audio.voice("click");
+        }
+      }
+      touchPlayer(e, proto.dmg);
+      return;
+    }
+    if (proto.ai === "hound") {
+      if (inView(e)) e.frozen = true;
+      else creepMove(e, proto, player.x, player.y, proto.speed, dt);
+      if (!inView(e)) touchPlayer(e, proto.dmg);
+      return;
+    }
     if (proto.cling) {
       const up = !inView(e) && d < 12;
       e.cling = (e.cling || 0) + ((up ? 1 : 0) - (e.cling || 0)) * Math.min(1, dt * 1.6);
@@ -988,6 +1110,7 @@
           e.wander = null;
         }
       } else {
+        e.pose = (e.pose || 0) + dt * 1.1;
         wander(e, dt, proto.speed);
         if (see) {
           e.state = "notice";
@@ -1061,6 +1184,7 @@
       return;
     }
     if (proto.ai === "smiler") {
+      e.pose = Math.min(3.99, (e.pose || 0) + dt * 0.22);
       if (litOn(e)) e.frozen = true;
       else if (see) creepMove(e, proto, player.x, player.y, proto.speed, dt);
       else wander(e, dt, proto.speed);
@@ -1617,13 +1741,28 @@
         hover: (proto.hover || 0) + (proto.cling === "wall" ? cling * 0.35 : cling * 0.85),
         flip: proto.cling === "ceiling" && cling > 0.62,
         tint: proto.tint,
-        frame: (e.frozen || ((e.pose || 0) % 6 === 0) ? 2 : 0) + ((e.gaze || 0) > 0.05 ? 1 : 0),
+        frame: (function () {
+          if (e.type === "smiler" || e.type === "grinner") return Math.min(3, e.pose || 0);
+          if (e.type === "stealer") return e.phase === "peek" ? 1 : e.phase === "step" ? 2 : 0;
+          if (e.type === "crawler") return (e.facing ? 2 : 0) + ((e.pose || 0) % 2);
+          if (e.type === "partygoer") return (e.pose || 0) % 4;
+          return (e.frozen ? 2 : 0) + ((e.gaze || 0) > 0.05 ? 1 : 0);
+        })(),
         hurt: e.hurt > 0,
         dead: e.dead || 0,
         alive: e.alive,
         glow: !!proto.glow,
         moving: !e.frozen
       });
+      if (e.trail) {
+        e.trail.forEach(function (t) {
+          sprites.push({
+            x: t.x, y: t.y,
+            z: (t.x - player.x) * (t.x - player.x) + (t.y - player.y) * (t.y - player.y),
+            sprite: "smear", scale: 0.08, hover: -0.42, frame: 0
+          });
+        });
+      }
     });
     level.items.forEach(function (it) {
       if (!it.alive) return;

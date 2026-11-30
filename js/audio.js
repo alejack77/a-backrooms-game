@@ -367,6 +367,11 @@
       burst(0.16, 0.05, 800, 0.4);
       return;
     }
+    if (kind === "squeak") {
+      tone(1600, 0.04, 0.025, "square");
+      tone(2200, 0.03, 0.015, "square");
+      return;
+    }
     if (kind === "wet") {
       tone(140, 0.18, 0.04, "sine", audio.delay);
       burst(0.12, 0.04, 500, 1);

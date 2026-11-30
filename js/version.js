@@ -1,6 +1,13 @@
 /* Keep this string identical to VERSION in sw.js */
-window.ABG_VERSION = "6";
+window.ABG_VERSION = "7";
 window.ABG_CHANGELOG = [
+  {
+    version: "7",
+    notes: [
+      "The creatures are redrawn grim and grainy. Crawlers are people bent into spiders. Smilers are only a widening grin. Partygoers are bloated and yellow, with a smile painted in blood.",
+      "New company in the halls: death rats, mannequins, dullers, Jerry, the Neighborhood Watch, scratchers, the starved, and a wider grinner. The Poolrooms stay empty."
+    ]
+  },
   {
     version: "6",
     notes: [
