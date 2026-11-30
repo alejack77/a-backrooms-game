@@ -1,5 +1,5 @@
 /* Version must match ABG_VERSION in js/version.js */
-const VERSION = "9";
+const VERSION = "10";
 const CACHE = "backrooms-v" + VERSION;
 const Q = "?v=" + VERSION;
 
@@ -14,6 +14,7 @@ const ASSETS = [
   "./js/util.js" + Q,
   "./js/hero.js" + Q,
   "./js/audio.js" + Q,
+  "./js/stealer-photo.js" + Q,
   "./js/sprites.js" + Q,
   "./js/textures.js" + Q,
   "./js/levels.js" + Q,

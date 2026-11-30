@@ -121,6 +121,16 @@
       const n = nse(x, y >> 2, s);
       return mix(p.wall, p.wall2, n);
     },
+    mildew: function (x, y, p, s) {
+      const n = (nse(x, y, s) - 0.5) * 34;
+      const stain = nse(x >> 2, y >> 1, s + 4) > 0.7 ? -20 : 0;
+      const drip = x % 9 === 2 && y > 6 ? -16 : 0;
+      return [
+        p.wall[0] + n * 0.4 + stain + drip,
+        p.wall[1] + n + stain * 0.7 + drip,
+        p.wall[2] + n * 0.75 + stain * 0.4
+      ];
+    },
     window: function (x, y, p, s) {
       const wx = x % 10;
       const wy = y % 16;
@@ -235,6 +245,10 @@
     stair: function (x, y) {
       return y % 6 < 2 ? [200, 210, 214] : [140, 160, 168];
     },
+    abyss: function (x, y, p, s) {
+      const n = (nse(x, y, s) - 0.5) * 8;
+      return [p.floor[0] + n, p.floor[1] + n, p.floor[2] + n * 0.5];
+    },
     moss: function (x, y, p, s) {
       const n = (nse(x, y, s) - 0.5) * 20;
       return [p.floor[0] + n * 0.4, p.floor[1] + n, p.floor[2] + n * 0.3];
@@ -329,7 +343,11 @@
       pillar: bake(function (x, y) { return WALL.pillar(x, y); }),
       glass: bake(function (x, y) { return FLOOR.glass(x, y, theme, s + 5); }),
       wheat: bake(function (x, y) { return FLOOR.wheat(x, y, theme, s + 6); }),
-      stair: bake(function (x, y) { return FLOOR.stair(x, y); })
+      stair: bake(function (x, y) { return FLOOR.stair(x, y); }),
+      black: bake(function (x, y) {
+        const n = nse(x, y, s + 9) * 10;
+        return [n * 0.35, n * 0.4, n * 0.38];
+      })
     };
   };
 })();

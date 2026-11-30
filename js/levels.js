@@ -538,6 +538,22 @@
       };
       return map;
     },
+    doorway: function (w, h) {
+      const map = fill(w, h, "#");
+      const x = (w / 2) | 0;
+      for (let y = 2; y <= h - 4; y++) map[y][x] = ".";
+      map[1][x] = "B";
+      map[h - 3][x - 1] = map[h - 3][x] = map[h - 3][x + 1] = ".";
+      map[h - 2][x] = "X";
+      map.meta = {
+        spawn: { x: x + 0.5, y: h - 5.6, a: -Math.PI / 2, eye: 0.5 },
+        approach: { x: x, y: h - 3 },
+        door: { x: x, y: h - 2 },
+        stealer: { x: x + 0.5, y: 2.28, scale: 0.96 },
+        doorway: true
+      };
+      return map;
+    },
     suburb: function (w, h) {
       const map = fill(w, h, ".");
       const lot = 10;
@@ -848,6 +864,15 @@
       ceil: col(200, 204, 198),
       names: ["Window Court", "Many Panes", "Atrium"]
     }),
+    doorway: theme({
+      audio: "dark", mode: "dark", ambient: 0.46, fog: col(10, 26, 28), fogK: 0.055,
+      flicker: 0, lamps: false, drain: 1.2, startDark: true, particles: null,
+      wallStyle: "mildew", floorStyle: "abyss", ceilStyle: "dark",
+      wall: col(34, 78, 74), wall2: col(10, 28, 30),
+      floor: col(6, 10, 12), floor2: col(2, 4, 6),
+      ceil: col(4, 10, 12),
+      names: ["The Doorway", "Teal Hall"]
+    }),
     end: theme({
       audio: "end", mode: "fluorescent", ambient: 0.55, fog: col(210, 210, 205), fogK: 0.05,
       lamps: true, lampEvery: 8, lamp: col(255, 252, 240), drain: 0.5, particles: "dust",
@@ -889,6 +914,9 @@
     spec({ id: "hab", theme: "hab", seed: 1101, name: "Level 1", title: "Habitable Zone", gen: "warehouse", w: 39, h: 37, needKey: true,
       blurb: "A concrete warehouse. Crates, fog, and something wearing a face that is not quite right.",
       enemies: [{ type: "stealer", n: 2 }, { type: "hound", n: 1 }, { type: "jerry", n: 1 }] }),
+    spec({ id: "doorway", theme: "doorway", seed: 415, name: "The Doorway", title: "At the End of the Hall", gen: "doorway", w: 9, h: 10,
+      blurb: "A short teal hall. At the far end, the dark is holding the frame.",
+      enemies: [] }),
     spec({ id: "pipe", theme: "pipe", seed: 2202, name: "Level 2", title: "Pipe Dreams", gen: "maze", loops: 0.06,
       blurb: "The tunnels are too warm. Something down here has one eye.",
       enemies: [{ type: "pressure", n: 2 }, { type: "clump", n: 1 }, { type: "rat", n: 3 }] }),
@@ -999,6 +1027,7 @@
   const LORE = {
     lobby: "Yellow on every wall. If the hum changes pitch, stop walking.",
     hab: "Bay 2 crates are warm. Do not open the ones that hum back.",
+    doorway: "It was already in the frame when the hall went quiet.",
     pipe: "The pipes sweat. Something in them has one eye.",
     electric: "Panel C is live. The moths follow the lamps, not you.",
     pool: "The water is safe. Drink if you must. Do not dive.",
@@ -1193,6 +1222,27 @@
         }
       });
     }
+    if (meta && meta.stealer && ABG.ENT.stealer) {
+      const proto = ABG.ENT.stealer;
+      ents.push({
+        type: "stealer",
+        x: meta.stealer.x,
+        y: meta.stealer.y,
+        scale: meta.stealer.scale,
+        hp: proto.hp,
+        alive: true,
+        ai: proto.ai,
+        phase: "grip",
+        pose: 0,
+        state: "wander",
+        timer: 2,
+        lost: 0,
+        atk: 0,
+        hurt: 0,
+        stagger: 0,
+        wander: null
+      });
+    }
 
     const items = [];
     const fixtures = [];
@@ -1275,6 +1325,7 @@
       ocean: !!(meta && meta.ocean),
       nien: !!(meta && meta.nien),
       lighthouse: (meta && meta.lighthouse) || null,
+      stealerAt: (meta && meta.stealer) || null,
       courtyard: !!(meta && meta.courtyard),
       variableFloor: !!(meta && meta.courtyard),
       ents: ents,

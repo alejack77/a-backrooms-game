@@ -180,7 +180,7 @@
       falling: false,
       swim: 0,
       lastStep: 0,
-      flash: runVitals ? !!runVitals.flash : !!level.flash,
+      flash: runVitals ? !!runVitals.flash : (level.theme.startDark ? false : !!level.flash),
       hiding: null,
       god: god,
       moving: false
@@ -645,11 +645,18 @@
       if (!WALK[cell(x, y)]) break;
       if (!WALK[cell(x + dy, y - dx)] || !WALK[cell(x - dy, y + dx)]) spot = { x: x, y: y };
     }
-    if (!spot) return;
-    e.x = spot.x;
-    e.y = spot.y;
+    if (level.stealerAt) {
+      e.x = level.stealerAt.x;
+      e.y = level.stealerAt.y;
+      if (level.stealerAt.scale) e.scale = level.stealerAt.scale;
+    } else if (spot) {
+      e.x = spot.x;
+      e.y = spot.y;
+    } else return;
     e.phase = "grip";
     e.pose = 0;
+    e.curl = 0;
+    e.held = 0;
   }
 
   function waterOpen(x, y) {
@@ -1162,8 +1169,13 @@
       if (!e.phase) e.phase = "grip";
       if (e.phase === "grip") {
         e.frozen = true;
-        e.pose = 0;
-        if ((!inView(e) && d < 12) || (see && d < 4.8)) {
+        e.held = (e.held || 0) + dt;
+        e.curl = (e.curl || 0) + dt;
+        if (e.curl > 1.1) {
+          e.curl = 0;
+          e.pose = ((e.pose || 0) + 1) % 2;
+        }
+        if (e.held > 1.6 && ((!inView(e) && d < 12) || (see && d < 4.8))) {
           e.phase = "peek";
           e.timer = 1.15;
           ABG.audio.voice("whisper");
@@ -1902,7 +1914,7 @@
       if (texX < 0) texX = 0;
       if (texX > 31) texX = 31;
       if ((side === 0 && rx > 0) || (side === 1 && ry < 0)) texX = 31 - texX;
-      const tex = hit === "X" ? level.tex.door : hit === "k" ? level.tex.prop : hit === "C" && level.tex.castle ? level.tex.castle : hit === "p" && level.tex.pillar ? level.tex.pillar : level.tex.wall;
+      const tex = hit === "B" && level.tex.black ? level.tex.black : hit === "X" ? level.tex.door : hit === "k" ? level.tex.prop : hit === "C" && level.tex.castle ? level.tex.castle : hit === "p" && level.tex.pillar ? level.tex.pillar : level.tex.wall;
       let baseZ = 0;
       let hgt = wallHeightOf(hit);
       if (level.courtyard && player.eye > 1 && hit !== "W") {
@@ -1960,13 +1972,17 @@
         y: e.y + (e.twitchY || 0),
         z: (e.x - player.x) * (e.x - player.x) + (e.y - player.y) * (e.y - player.y),
         sprite: proto.sprite,
-        scale: proto.scale,
+        scale: e.scale || proto.scale,
         hover: (proto.hover || 0) + (proto.cling === "wall" ? cling * 0.35 : cling * 0.85),
         flip: proto.cling === "ceiling" && cling > 0.62,
         tint: proto.tint,
         frame: (function () {
           if (e.type === "smiler" || e.type === "grinner") return Math.min(3, e.pose || 0);
-          if (e.type === "stealer") return e.phase === "peek" ? 1 : e.phase === "step" ? 2 : 0;
+          if (e.type === "stealer") {
+            if (e.phase === "peek") return 2;
+            if (e.phase === "step") return 3;
+            return (e.pose || 0) % 2;
+          }
           if (e.type === "crawler") return (e.facing ? 2 : 0) + ((e.pose || 0) % 2);
           if (e.type === "partygoer") return (e.pose || 0) % 4;
           return (e.frozen ? 2 : 0) + ((e.gaze || 0) > 0.05 ? 1 : 0);
@@ -1975,6 +1991,7 @@
         dead: e.dead || 0,
         alive: e.alive,
         glow: !!proto.glow,
+        pinEyes: e.type === "stealer",
         blur: !!e.scuttle,
         moving: !e.frozen
       });
@@ -2201,6 +2218,10 @@
           }
           if (s.beamFlash) {
             put(y * W + x, Math.min(255, r * 1.65 + 48), Math.min(255, g * 1.6 + 46), Math.min(255, b * 1.45 + 40));
+            continue;
+          }
+          if (s.pinEyes && r > 165 && g > 160 && b > 155 && srcSum > 320) {
+            put(y * W + x, Math.min(255, r + 36), Math.min(255, g + 36), Math.min(255, b + 28));
             continue;
           }
           if (s.glow && srcSum > 400) {
@@ -2884,6 +2905,54 @@
   } catch (err) {
     if (window.ABG_report) window.ABG_report(err && err.message ? err.message : String(err));
   }
+
+  ABG.previewDoor = function () {
+    const i = ABG.CAMPAIGN.findIndex(function (c) { return c.id === "doorway"; });
+    startCampaign(i);
+    cardT = 0.01;
+    beginPlay();
+    player.flash = false;
+    player.pitch = 2;
+    if (level.ents) {
+      level.ents.forEach(function (e) {
+        if (e.type === "stealer") {
+          e.phase = "grip";
+          e.pose = 0;
+          e.curl = 0;
+        }
+      });
+    }
+  };
+
+  ABG.previewBelow = function () {
+    const i = ABG.CAMPAIGN.findIndex(function (c) { return c.id === "sea"; });
+    startCampaign(i);
+    cardT = 0.01;
+    beginPlay();
+    const lh = level.lighthouse;
+    player.x = lh.x - 0.15;
+    player.y = lh.y + 9.4;
+    player.a = Math.atan2((lh.y + 4.5) - player.y, (lh.x + 1.3) - player.x);
+    player.pitch = -16;
+    player.flash = true;
+    player.battery = 100;
+    if (nien) {
+      nien.rise = 0;
+      nien.radius = 22;
+      nien.cool = 99;
+      nien.ang = player.a + Math.PI;
+    }
+    if (below) {
+      below.mode = "linger";
+      below.rise = 1;
+      below.t = 40;
+      below.swipe = 0;
+      below.named = true;
+      below.card = 0;
+      below.x = lh.x + 1.3;
+      below.y = lh.y + 4.5;
+    }
+  };
 
   ABG.previewCourt = function (where) {
     const i = ABG.CAMPAIGN.findIndex(function (c) { return c.id === "court"; });

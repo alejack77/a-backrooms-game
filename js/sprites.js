@@ -1206,7 +1206,7 @@
     face: ent({ hp: 30, speed: 1.2, dmg: 12, sight: 10, scale: 0.55, ai: "stalk", sprite: "face", hover: 0.22, freezeWatch: true, peek: true, voice: "whisper" }),
     smiler: ent({ hp: 34, speed: 0.7, dmg: 14, sight: 8, scale: 0.9, ai: "smiler", sprite: "smiler", onlyDark: true, voice: "whisper", glow: true, freezeWatch: true }),
     grinner: ent({ hp: 30, speed: 0.45, dmg: 12, sight: 9, scale: 1.05, ai: "smiler", sprite: "grinner", onlyDark: true, voice: "whisper", glow: true, freezeWatch: true }),
-    stealer: ent({ hp: 56, speed: 0.55, dmg: 12, sight: 11, scale: 1.28, ai: "door", sprite: "stealer", voice: "whisper", freezeWatch: true, glow: true }),
+    stealer: ent({ hp: 56, speed: 0.55, dmg: 12, sight: 11, scale: 1.02, ai: "door", sprite: "stealer", voice: "whisper", freezeWatch: true, glow: true }),
     rat: ent({ hp: 12, speed: 2.15, dmg: 4, sight: 6, scale: 0.22, ai: "chase", sprite: "rat", radius: 0.12, voice: "squeak" }),
     mannequin: ent({ hp: 40, speed: 1.05, dmg: 8, sight: 8, scale: 1.02, ai: "statue", sprite: "mannequin", voice: "whisper" }),
     duller: ent({ hp: 28, speed: 1.5, dmg: 10, sight: 12, scale: 1.0, ai: "duller", sprite: "duller", voice: "whisper" }),
@@ -1254,4 +1254,25 @@
     vending: { sprite: "vending", scale: 0.86 },
     radio: { sprite: "radio", scale: 0.4 }
   };
+
+  /* Replace the drawn stealer with the photograph once the embedded PNGs decode. */
+  if (window.ABG_STEALER_PNG && window.ABG_STEALER_PNG.length) {
+    ABG.stealerReady = false;
+    let left = window.ABG_STEALER_PNG.length;
+    window.ABG_STEALER_PNG.forEach(function (b64, i) {
+      const img = new Image();
+      img.onload = function () {
+        const c = document.createElement("canvas");
+        c.width = img.width;
+        c.height = img.height;
+        const g = c.getContext("2d");
+        g.drawImage(img, 0, 0);
+        ABG.sprites.stealer[i] = { w: c.width, h: c.height, data: g.getImageData(0, 0, c.width, c.height).data, photo: true };
+        left -= 1;
+        if (left <= 0) ABG.stealerReady = true;
+      };
+      img.onerror = function () { left -= 1; if (left <= 0) ABG.stealerReady = true; };
+      img.src = "data:image/png;base64," + b64;
+    });
+  }
 })();
