@@ -1,6 +1,12 @@
 /* Keep this string identical to VERSION in sw.js */
-window.ABG_VERSION = "7";
+window.ABG_VERSION = "8";
 window.ABG_CHANGELOG = [
+  {
+    version: "8",
+    notes: [
+      "The creatures are photographed, not drawn. The crawler is a pale body bent into a spider-walk, and the rest of the cast sits in the same low light, grain, and shadow."
+    ]
+  },
   {
     version: "7",
     notes: [

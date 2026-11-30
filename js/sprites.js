@@ -704,34 +704,373 @@
     });
   }
 
+  function photoSprite(w, h, draw) {
+    const src = document.createElement("canvas");
+    src.width = w;
+    src.height = h;
+    draw(src.getContext("2d"), w, h);
+    const out = document.createElement("canvas");
+    out.width = w;
+    out.height = h;
+    const g = out.getContext("2d");
+    try { g.filter = "blur(1.15px)"; } catch (err) { /* older engines draw the soft gradients as they are */ }
+    g.drawImage(src, 0, 0);
+    g.filter = "none";
+    const d = g.getImageData(0, 0, w, h).data;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        if (d[i + 3] < 14) { d[i + 3] = 0; continue; }
+        const n = ((x * 13 + y * 7) & 15) - 7;
+        d[i] = Math.max(0, Math.min(255, d[i] + n + 2));
+        d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n * 0.65 + 5));
+        d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n * 0.35 + 8));
+      }
+    }
+    return { w: w, h: h, data: d };
+  }
+
+  function limbCurve(g, x0, y0, cx, cy, x1, y1, width, color) {
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    g.beginPath();
+    g.moveTo(x0, y0);
+    g.quadraticCurveTo(cx, cy, x1, y1);
+    g.stroke();
+    const j = g.createRadialGradient(cx, cy, 1, cx, cy, width * 1.1);
+    j.addColorStop(0, "rgba(196,160,146,0.85)");
+    j.addColorStop(1, "rgba(20,8,8,0)");
+    g.fillStyle = j;
+    g.beginPath();
+    g.arc(cx, cy, width * 0.9, 0, 6.3);
+    g.fill();
+  }
+
+  function crawlerPhoto(frame) {
+    const ph = (frame / 6) * Math.PI * 2;
+    return photoSprite(380, 280, function (g, w, h) {
+      const cx = w * 0.5;
+      const cy = h * 0.42;
+      const legs = [
+        { side: -1, off: 0 },
+        { side: 1, off: Math.PI },
+        { side: -1, off: Math.PI * 0.55 },
+        { side: 1, off: Math.PI * 1.45 }
+      ];
+      legs.forEach(function (L, i) {
+        const lift = Math.sin(ph + L.off) * 34;
+        const reach = 150 + Math.cos(ph + L.off) * 22;
+        const hipX = cx + L.side * (28 + (i > 1 ? 10 : 0));
+        const hipY = cy + (i > 1 ? 18 : -6);
+        const jointX = cx + L.side * (78 + lift * 0.15);
+        const jointY = cy - 78 - Math.max(0, lift);
+        const handX = cx + L.side * reach;
+        const handY = cy + 6 + lift * 0.25;
+        limbCurve(g, hipX, hipY, jointX, jointY, handX, handY, i > 1 ? 6.5 : 5.5, "rgba(112,72,64,0.94)");
+        g.strokeStyle = "rgba(74,48,44,0.9)";
+        g.lineWidth = 1.3;
+        const ang = L.side > 0 ? 0.5 : Math.PI - 0.5;
+        for (let f = -2; f <= 2; f++) {
+          g.beginPath();
+          g.moveTo(handX, handY);
+          g.lineTo(handX + Math.cos(ang + f * 0.26) * 34, handY + Math.sin(ang + f * 0.22) * 26);
+          g.stroke();
+        }
+        g.fillStyle = "rgba(62,8,12,0.5)";
+        g.beginPath();
+        g.ellipse(jointX, jointY, 6, 3.5, L.side * 0.4, 0, 6.3);
+        g.fill();
+      });
+      const belly = g.createRadialGradient(cx - 8, cy - 8, 8, cx, cy, 120);
+      belly.addColorStop(0, "rgba(214,184,168,0.96)");
+      belly.addColorStop(0.28, "rgba(156,108,96,0.92)");
+      belly.addColorStop(0.62, "rgba(48,22,20,0.55)");
+      belly.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = belly;
+      g.beginPath();
+      g.ellipse(cx, cy, 116, 62, 0, 0, 6.3);
+      g.fill();
+      g.strokeStyle = "rgba(70,36,34,0.4)";
+      g.lineWidth = 1.1;
+      for (let i = -3; i <= 3; i++) {
+        g.beginPath();
+        g.ellipse(cx, cy + i * 8, 78 - Math.abs(i) * 8, 7, 0, 0.15, Math.PI - 0.15);
+        g.stroke();
+      }
+      g.fillStyle = "rgba(78,10,14,0.5)";
+      g.beginPath();
+      g.ellipse(cx + 16, cy + 10, 22, 8, 0.5, 0, 6.3);
+      g.fill();
+      const hx = cx + 4;
+      const hy = cy + 78;
+      const head = g.createRadialGradient(hx, hy - 4, 4, hx, hy, 48);
+      head.addColorStop(0, "rgba(198,164,150,0.96)");
+      head.addColorStop(0.55, "rgba(84,48,42,0.75)");
+      head.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = head;
+      g.beginPath();
+      g.ellipse(hx, hy, 30, 40, 0.08, 0, 6.3);
+      g.fill();
+      g.fillStyle = "rgba(24,12,12,0.9)";
+      g.beginPath();
+      g.ellipse(hx, hy + 24, 28, 14, 0, 0, 6.3);
+      g.fill();
+      g.fillStyle = "rgba(16,4,6,0.95)";
+      g.beginPath();
+      g.ellipse(hx, hy - 6, 11, 7, 0, 0, 6.3);
+      g.fill();
+      g.fillStyle = "rgba(110,16,18,0.85)";
+      g.fillRect(hx - 1.2, hy - 4, 2.4, 28);
+      g.fillStyle = "rgba(8,4,6,0.92)";
+      g.beginPath();
+      g.ellipse(hx - 9, hy + 8, 5, 2.4, -0.2, 0, 6.3);
+      g.ellipse(hx + 10, hy + 10, 5, 2.4, 0.2, 0, 6.3);
+      g.fill();
+    });
+  }
+
+  function smilerPhoto(frame) {
+    const teeth = 14 + frame * 6;
+    return photoSprite(320, 220, function (g, w, h) {
+      const face = g.createRadialGradient(w / 2, h * 0.46, 10, w / 2, h * 0.48, 120);
+      face.addColorStop(0, "rgba(36,28,28,0.96)");
+      face.addColorStop(0.55, "rgba(12,10,12,0.8)");
+      face.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = face;
+      g.beginPath();
+      g.ellipse(w / 2, h * 0.48, 130, 90, 0, 0, 6.3);
+      g.fill();
+      g.fillStyle = "rgba(236,230,214,0.95)";
+      g.beginPath();
+      g.arc(w / 2 - 36, h * 0.36, 2.1, 0, 6.3);
+      g.arc(w / 2 + 38, h * 0.37, 2.1, 0, 6.3);
+      g.fill();
+      const span = 70 + frame * 28;
+      g.strokeStyle = "rgba(214,200,184,0.9)";
+      g.lineWidth = 1.1;
+      for (let i = 0; i < teeth; i++) {
+        const t = teeth === 1 ? 0.5 : i / (teeth - 1);
+        const x = w / 2 - span / 2 + t * span;
+        const sag = Math.sin(t * Math.PI) * 8;
+        g.beginPath();
+        g.moveTo(x, h * 0.56 + sag);
+        g.lineTo(x, h * 0.56 + sag + 10 + (i % 3));
+        g.stroke();
+      }
+    });
+  }
+
+  function partyPhoto(frame) {
+    const tilt = frame % 2 ? 0.12 : -0.05;
+    const wave = frame > 1;
+    return photoSprite(260, 360, function (g, w, h) {
+      const cx = w / 2 + (frame % 2 ? 8 : -4);
+      const skin = g.createRadialGradient(cx, h * 0.48, 10, cx, h * 0.5, 110);
+      skin.addColorStop(0, "rgba(176,154,78,0.96)");
+      skin.addColorStop(0.5, "rgba(112,90,40,0.88)");
+      skin.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = skin;
+      g.beginPath();
+      g.ellipse(cx, h * 0.5, 78, 70, 0, 0, 6.3);
+      g.fill();
+      const head = g.createRadialGradient(cx, h * 0.2, 4, cx, h * 0.22, 48);
+      head.addColorStop(0, "rgba(184,160,86,0.96)");
+      head.addColorStop(1, "rgba(0,0,0,0)");
+      g.save();
+      g.translate(cx, h * 0.22);
+      g.rotate(tilt);
+      g.fillStyle = head;
+      g.beginPath();
+      g.ellipse(0, 0, 40, 36, 0, 0, 6.3);
+      g.fill();
+      g.strokeStyle = "rgba(120,16,18,0.9)";
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(-16, 8);
+      g.quadraticCurveTo(0, 18, 18, 6);
+      g.stroke();
+      g.strokeStyle = "rgba(70,8,10,0.75)";
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.moveTo(-6, 14);
+      g.lineTo(-8, 28);
+      g.moveTo(8, 12);
+      g.lineTo(6, 26);
+      g.stroke();
+      g.restore();
+      g.strokeStyle = "rgba(96,74,32,0.92)";
+      g.lineWidth = 8;
+      g.lineCap = "round";
+      g.beginPath();
+      g.moveTo(cx - 40, h * 0.42);
+      if (wave) g.quadraticCurveTo(cx - 70, h * 0.2, cx - 86, h * 0.12);
+      else g.quadraticCurveTo(cx - 80, h * 0.55, cx - 70, h * 0.75);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(cx + 40, h * 0.44);
+      g.quadraticCurveTo(cx + 90, h * 0.6, cx + 78, h * 0.82);
+      g.stroke();
+      g.lineWidth = 6;
+      g.beginPath();
+      g.moveTo(cx - 16, h * 0.68);
+      g.lineTo(cx - 18, h * 0.96);
+      g.moveTo(cx + 16, h * 0.68);
+      g.lineTo(cx + 22, h * 0.97);
+      g.stroke();
+    });
+  }
+
+  function stealerPhoto(frame) {
+    const grip = frame % 4 === 0;
+    const reach = grip ? 0.92 : frame % 4 === 1 ? 0.72 : 0.48;
+    return photoSprite(240, 400, function (g, w, h) {
+      const cx = w / 2;
+      const body = g.createRadialGradient(cx, h * 0.48, 6, cx, h * 0.5, 70);
+      body.addColorStop(0, "rgba(62,40,30,0.95)");
+      body.addColorStop(0.6, "rgba(18,10,8,0.8)");
+      body.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = body;
+      g.beginPath();
+      g.ellipse(cx, h * 0.5, 28, 70, 0, 0, 6.3);
+      g.fill();
+      const head = g.createRadialGradient(cx, h * 0.14, 2, cx, h * 0.16, 28);
+      head.addColorStop(0, "rgba(84,56,42,0.95)");
+      head.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = head;
+      g.beginPath();
+      g.ellipse(cx, h * 0.15, 14, 22, 0, 0, 6.3);
+      g.fill();
+      g.fillStyle = "rgba(236,232,220,0.95)";
+      g.beginPath();
+      g.arc(cx - 5, h * 0.14, 1.6, 0, 6.3);
+      g.arc(cx + 6, h * 0.145, 1.6, 0, 6.3);
+      g.fill();
+      const grin = 10 + (frame % 4) * 3;
+      g.strokeStyle = "rgba(220,206,186,0.9)";
+      g.lineWidth = 1;
+      for (let i = 0; i < grin; i++) {
+        const x = cx - grin + i * 2;
+        g.beginPath();
+        g.moveTo(x, h * 0.2);
+        g.lineTo(x, h * 0.2 + 5);
+        g.stroke();
+      }
+      g.strokeStyle = "rgba(42,26,20,0.95)";
+      g.lineWidth = 5;
+      g.lineCap = "round";
+      g.beginPath();
+      g.moveTo(cx - 12, h * 0.38);
+      g.quadraticCurveTo(cx - w * reach * 0.45, h * 0.36, cx - w * reach * 0.48, h * 0.42);
+      g.moveTo(cx + 12, h * 0.38);
+      g.quadraticCurveTo(cx + w * reach * 0.45, h * 0.34, cx + w * reach * 0.48, h * 0.4);
+      g.stroke();
+      g.lineWidth = 1.3;
+      g.strokeStyle = "rgba(70,48,40,0.9)";
+      [-1, 1].forEach(function (s) {
+        const hx = cx + s * w * reach * 0.48;
+        const hy = h * (s < 0 ? 0.42 : 0.4);
+        for (let f = 0; f < 4; f++) {
+          g.beginPath();
+          g.moveTo(hx, hy);
+          g.lineTo(hx + s * (10 + f * 4), hy + 16 + f * 3);
+          g.stroke();
+        }
+      });
+      g.lineWidth = 4;
+      g.strokeStyle = "rgba(28,16,14,0.9)";
+      g.beginPath();
+      g.moveTo(cx - 6, h * 0.68);
+      g.lineTo(cx - 8, h * 0.97);
+      g.moveTo(cx + 6, h * 0.68);
+      g.lineTo(cx + 10, h * 0.98);
+      g.stroke();
+    });
+  }
+
+  function photoHuman(opt) {
+    opt = opt || {};
+    return function (frame) {
+      return photoSprite(opt.w || 170, opt.h || 300, function (g, w, h) {
+        const sway = frame % 2 ? 7 : -5;
+        const bx = w / 2;
+        const by = h * 0.46;
+        const body = g.createRadialGradient(bx, by, 6, bx, by, (opt.bulk || 34) * 2);
+        body.addColorStop(0, opt.hi || "rgba(72,54,48,0.94)");
+        body.addColorStop(0.55, opt.mid || "rgba(22,16,16,0.82)");
+        body.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = body;
+        g.beginPath();
+        g.ellipse(bx, by, opt.bulk || 30, h * 0.2, 0, 0, 6.3);
+        g.fill();
+        const hy = h * 0.16;
+        const head = g.createRadialGradient(bx + sway * 0.3, hy, 2, bx + sway * 0.3, hy, 30);
+        head.addColorStop(0, opt.head || "rgba(150,120,108,0.92)");
+        head.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = head;
+        g.beginPath();
+        g.ellipse(bx + sway * 0.3, hy, opt.headW || 15, opt.headH || 22, 0, 0, 6.3);
+        g.fill();
+        if (opt.eyes) {
+          g.fillStyle = opt.eye || "rgba(230,224,210,0.95)";
+          g.fillRect(bx + sway * 0.3 - 5, hy - 1, 1.6, 1.6);
+          g.fillRect(bx + sway * 0.3 + 4, hy, 1.6, 1.6);
+        }
+        g.strokeStyle = opt.limb || "rgba(28,20,18,0.92)";
+        g.lineWidth = opt.arm || 4;
+        g.lineCap = "round";
+        const lift = frame > 1 ? -24 : 16;
+        g.beginPath();
+        g.moveTo(bx - 12, by - 8);
+        g.quadraticCurveTo(bx - 48, by + lift, bx - 40, by + 50);
+        g.moveTo(bx + 12, by);
+        g.quadraticCurveTo(bx + 50, by + 18, bx + 34, by + 64);
+        g.moveTo(bx - 6, by + h * 0.14);
+        g.lineTo(bx - 10, h - 6);
+        g.moveTo(bx + 6, by + h * 0.14);
+        g.lineTo(bx + 12, h - 4);
+        g.stroke();
+        if (opt.blood) {
+          g.strokeStyle = "rgba(90,12,16,0.7)";
+          g.lineWidth = 1.5;
+          g.beginPath();
+          g.moveTo(bx, hy + 10);
+          g.lineTo(bx - 1, hy + 28);
+          g.stroke();
+        }
+      });
+    };
+  }
+
   ABG.sprites = {
-    figure: [0, 1, 2, 3].map(figure),
-    crawler: [0, 1, 2, 3].map(crawler),
-    watcher: [0, 1, 2, 1].map(watcher),
-    pressure: [0, 1, 2, 1].map(pressure),
-    spark: [0, 1, 2, 1].map(spark),
-    party: [0, 1, 2, 1].map(party),
-    hunter: [0, 1, 2, 1].map(hunter),
-    shade: [0, 1, 2, 1].map(shade),
-    swimmer: [0, 1].map(swimmer),
-    face: [0, 1].map(face),
-    smiler: [0, 1, 2, 3].map(smiler),
-    grinner: [0, 1, 2, 3].map(grinner),
-    rat: [0, 1, 2, 1].map(rat),
-    mannequin: [0, 1, 2, 1].map(mannequin),
-    duller: [0, 1, 2, 1].map(duller),
-    jerry: [0, 1, 2, 1].map(jerry),
-    watchman: [0, 1, 2, 1].map(watchman),
-    scratcher: [0, 1, 2, 1].map(scratcher),
-    starved: [0, 1, 2, 1].map(starved),
-    stealer: [0, 1, 2, 1].map(stealer),
-    hound: [0, 1, 2, 1].map(hound),
-    moth: [0, 1, 2, 1].map(moth),
-    faceling: [0, 1, 2, 1].map(faceling),
-    wretch: [0, 1, 2, 1].map(wretch),
-    clump: [0, 1, 2, 3].map(clump),
-    nienHead: [nienHead()],
-    nienBody: [nienBody()],
+    figure: [0, 1, 2, 3].map(photoHuman({ eyes: true, blood: true })),
+    crawler: [0, 1, 2, 3, 4, 5].map(crawlerPhoto),
+    watcher: [0, 1, 2, 1].map(photoHuman({ eyes: true, hi: "rgba(90,78,70,0.9)", head: "rgba(140,120,110,0.9)" })),
+    pressure: [0, 1, 2, 1].map(photoHuman({ eyes: true, eye: "rgba(180,60,50,0.9)", blood: true, hi: "rgba(80,48,40,0.94)" })),
+    spark: [0, 1, 2, 1].map(photoHuman({ eyes: true, eye: "rgba(200,180,120,0.8)", hi: "rgba(60,58,48,0.9)" })),
+    party: [0, 1, 2, 3].map(partyPhoto),
+    hunter: [0, 1, 2, 1].map(photoHuman({ eyes: true, blood: true, hi: "rgba(70,16,18,0.94)", mid: "rgba(24,6,8,0.85)" })),
+    shade: [0, 1, 2, 1].map(photoHuman({ eyes: true, eye: "rgba(140,136,130,0.7)", hi: "rgba(16,16,20,0.9)", head: "rgba(20,18,22,0.8)", bulk: 18 })),
+    swimmer: [0, 1].map(photoHuman({ eyes: true, hi: "rgba(30,48,52,0.92)", head: "rgba(120,140,136,0.85)" })),
+    face: [0, 1].map(photoHuman({ w: 160, h: 180, eyes: true, blood: true, bulk: 40, headW: 40, headH: 48 })),
+    smiler: [0, 1, 2, 3].map(smilerPhoto),
+    grinner: [1, 2, 3, 3].map(smilerPhoto),
+    rat: [0, 1].map(photoHuman({ w: 80, h: 48, bulk: 16, headW: 10, headH: 8, hi: "rgba(60,46,40,0.9)", blood: true })),
+    mannequin: [0, 1, 2, 1].map(photoHuman({ hi: "rgba(110,102,92,0.92)", head: "rgba(150,142,128,0.9)", limb: "rgba(90,84,76,0.9)" })),
+    duller: [0, 1, 2, 1].map(photoHuman({ eyes: true, eye: "rgba(120,118,116,0.6)", hi: "rgba(10,10,14,0.95)", head: "rgba(14,14,18,0.85)", bulk: 16 })),
+    jerry: [0, 1, 2, 1].map(photoHuman({ h: 200, eyes: true, hi: "rgba(40,58,44,0.92)", head: "rgba(150,128,108,0.9)", bulk: 26 })),
+    watchman: [0, 1, 2, 1].map(photoHuman({ eyes: true, hi: "rgba(28,32,48,0.94)", head: "rgba(130,112,100,0.9)" })),
+    scratcher: [0, 1, 2, 1].map(photoHuman({ eyes: true, blood: true, hi: "rgba(48,32,28,0.94)" })),
+    starved: [0, 1, 2, 1].map(photoHuman({ eyes: true, blood: true, bulk: 16, headW: 11, headH: 18, hi: "rgba(48,34,30,0.94)" })),
+    stealer: [0, 1, 2, 3].map(stealerPhoto),
+    hound: [0, 1, 2, 1].map(photoHuman({ w: 220, h: 120, bulk: 40, headW: 22, headH: 14, eyes: true, eye: "rgba(160,40,36,0.85)", blood: true, hi: "rgba(50,40,36,0.92)" })),
+    moth: [0, 1, 2, 1].map(photoHuman({ w: 200, h: 120, bulk: 18, hi: "rgba(70,60,40,0.8)", head: "rgba(40,32,24,0.85)" })),
+    faceling: [0, 1, 2, 1].map(photoHuman({ blood: true, hi: "rgba(60,56,54,0.92)", head: "rgba(160,146,134,0.9)" })),
+    wretch: [0, 1, 2, 1].map(photoHuman({ eyes: true, blood: true, hi: "rgba(42,32,28,0.94)", head: "rgba(120,100,88,0.88)" })),
+    clump: [0, 1, 2, 3].map(photoHuman({ w: 200, h: 160, bulk: 50, blood: true, eyes: true, hi: "rgba(40,28,26,0.92)" })),
+    nienHead: [photoHuman({ w: 220, h: 120, bulk: 60, eyes: true, eye: "rgba(170,200,190,0.8)", hi: "rgba(16,28,32,0.95)" })(0)],
+    nienBody: [photoHuman({ w: 180, h: 80, bulk: 50, hi: "rgba(12,22,26,0.95)" })(0)],
     smear: [smear()],
     balloon: [
       balloon([255, 80, 100]),
@@ -763,7 +1102,7 @@
   }
 
   ABG.ENT = {
-    crawler: ent({ hp: 40, speed: 1.7, dmg: 10, sight: 7, scale: 0.62, ai: "chase", sprite: "crawler", radius: 0.22, freezeWatch: true, cling: "ceiling", voice: "click", spider: true }),
+    crawler: ent({ hp: 40, speed: 1.7, dmg: 10, sight: 7, scale: 0.78, ai: "chase", sprite: "crawler", radius: 0.22, freezeWatch: true, cling: "ceiling", voice: "click", spider: true }),
     watcher: ent({ hp: 28, speed: 1.35, dmg: 12, sight: 9, scale: 0.62, ai: "stalk", sprite: "watcher", hover: 0.15, radius: 0.2, freezeWatch: true, darkOnly: true, peek: true, voice: "breath" }),
     figure: ent({ hp: 50, speed: 1.25, dmg: 12, sight: 8, scale: 1.05, ai: "stalk", sprite: "figure", freezeWatch: true, peek: true, voice: "breath" }),
     clerk: ent({ hp: 42, speed: 1.15, dmg: 10, sight: 8, scale: 0.96, ai: "stalk", sprite: "figure", tint: [0.75, 0.8, 0.9], freezeWatch: true, peek: true, voice: "whisper" }),

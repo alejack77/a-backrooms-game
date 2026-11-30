@@ -2,8 +2,8 @@
 (function () {
   "use strict";
   const ABG = (window.ABG = window.ABG || {});
-  const W = 320;
-  const H = 180;
+  const W = 480;
+  const H = 270;
   const TEX = 32;
   const WALK = { ".": 1, "~": 1, ",": 1, s: 1, h: 1, a: 1, t: 1, g: 1, G: 1, D: 1, o: 1 };
 
@@ -1752,6 +1752,7 @@
         dead: e.dead || 0,
         alive: e.alive,
         glow: !!proto.glow,
+        blur: !!e.scuttle,
         moving: !e.frozen
       });
       if (e.trail) {
@@ -1864,20 +1865,57 @@
       const y1 = bottom > H ? H : bottom | 0;
       for (let x = x0; x < x1; x++) {
         if (ty >= zbuf[x]) continue;
-        const u = ((x - left) * spr.w / sw) | 0;
-        if (u < 0 || u >= spr.w) continue;
+        const uf = (x - left) * spr.w / sw;
+        if (uf < 0 || uf >= spr.w) continue;
+        const smooth = spr.w >= 96;
         for (let y = y0; y < y1; y++) {
-          let v = ((y - top) * spr.h / height) | 0;
-          if (s.flip) v = spr.h - 1 - v;
-          if (v < 0 || v >= spr.h) continue;
-          const si = (v * spr.w + u) * 4;
-          if (spr.data[si + 3] < 128) continue;
-          let r = spr.data[si];
-          let g = spr.data[si + 1];
-          let b = spr.data[si + 2];
+          let vf = (y - top) * spr.h / height;
+          if (s.flip) vf = spr.h - 1 - vf;
+          if (vf < 0 || vf >= spr.h) continue;
+          let r, g, b, a;
+          if (smooth) {
+            const x0 = uf | 0;
+            const y0s = vf | 0;
+            const x1 = x0 + 1 < spr.w ? x0 + 1 : x0;
+            const y1s = y0s + 1 < spr.h ? y0s + 1 : y0s;
+            const tx = uf - x0;
+            const ty = vf - y0s;
+            const i00 = (y0s * spr.w + x0) * 4;
+            const i10 = (y0s * spr.w + x1) * 4;
+            const i01 = (y1s * spr.w + x0) * 4;
+            const i11 = (y1s * spr.w + x1) * 4;
+            function mix(ch) {
+              const b0 = spr.data[i00 + ch] * (1 - tx) + spr.data[i10 + ch] * tx;
+              const b1 = spr.data[i01 + ch] * (1 - tx) + spr.data[i11 + ch] * tx;
+              return b0 * (1 - ty) + b1 * ty;
+            }
+            a = mix(3);
+            if (a < 40) continue;
+            r = mix(0);
+            g = mix(1);
+            b = mix(2);
+          } else {
+            const u = uf | 0;
+            const v = vf | 0;
+            const si = (v * spr.w + u) * 4;
+            if (spr.data[si + 3] < 128) continue;
+            r = spr.data[si];
+            g = spr.data[si + 1];
+            b = spr.data[si + 2];
+          }
+          if (s.blur && smooth) {
+            const ub = Math.min(spr.w - 1, (uf + 3) | 0);
+            const vb = Math.min(spr.h - 1, vf | 0);
+            const si2 = (vb * spr.w + ub) * 4;
+            if (spr.data[si2 + 3] > 16) {
+              r = (r + spr.data[si2]) * 0.5;
+              g = (g + spr.data[si2 + 1]) * 0.5;
+              b = (b + spr.data[si2 + 2]) * 0.5;
+            }
+          }
           if (s.dead) {
-            if (ABG.hash(u, v, (time * 12) | 0) > s.dead) continue;
-            const n = 140 + ABG.hash(u + 3, v, 2) * 80;
+            if (ABG.hash(uf | 0, vf | 0, (time * 12) | 0) > s.dead) continue;
+            const n = 140 + ABG.hash((uf | 0) + 3, vf | 0, 2) * 80;
             r = g = b = n;
           }
           if (s.tint) {
@@ -2278,8 +2316,10 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = "#120e08";
     ctx.fillRect(0, 0, vw, vh);
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
     ctx.drawImage(world, ox, oy, dw, dh);
+    ctx.imageSmoothingEnabled = false;
     if (level && player && (state === "play" || state === "card" || state === "dead")) {
       try { drawHUD(ox, oy, dw, dh); } catch (err) {
         if (window.ABG_report) window.ABG_report(err && err.message ? err.message : String(err));
