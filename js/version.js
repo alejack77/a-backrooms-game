@@ -1,6 +1,12 @@
 /* Keep this string identical to VERSION in sw.js */
-window.ABG_VERSION = "12";
+window.ABG_VERSION = "13";
 window.ABG_CHANGELOG = [
+  {
+    version: "13",
+    notes: [
+      "The Skin-Stealer has eyes that stay put on any wall, and long bent legs so it stands on the floor. The rest of the cutout is unchanged."
+    ]
+  },
   {
     version: "12",
     notes: [
