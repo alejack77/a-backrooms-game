@@ -1,6 +1,12 @@
 /* Keep this string identical to VERSION in sw.js */
-window.ABG_VERSION = "10";
+window.ABG_VERSION = "11";
 window.ABG_CHANGELOG = [
+  {
+    version: "11",
+    notes: [
+      "The Skin-Stealer is pixel art now: the same doorway pose, grin, and curled fingers, in a few hard colors. The Doorway still ends on that black frame."
+    ]
+  },
   {
     version: "10",
     notes: [

@@ -1267,7 +1267,8 @@
         c.height = img.height;
         const g = c.getContext("2d");
         g.drawImage(img, 0, 0);
-        ABG.sprites.stealer[i] = { w: c.width, h: c.height, data: g.getImageData(0, 0, c.width, c.height).data, photo: true };
+        g.imageSmoothingEnabled = false;
+        ABG.sprites.stealer[i] = { w: c.width, h: c.height, data: g.getImageData(0, 0, c.width, c.height).data, pixel: true };
         left -= 1;
         if (left <= 0) ABG.stealerReady = true;
       };

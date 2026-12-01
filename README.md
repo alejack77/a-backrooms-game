@@ -64,7 +64,7 @@ Almond water has sips. A battery shows the percent it still holds and fills the 
 
 1. Level 0 — The Lobby. Yellow wallpaper, damp carpet, buzzing lights. Crawlers and watchers.
 2. Level 1 — Habitable Zone. Open concrete warehouse, crates, fog.
-2b. The Doorway — A short teal hall. The Skin-Stealer in the black door at the end is cut from the reference photo.
+2b. The Doorway — A short teal hall. The Skin-Stealer in the black door is the photo, redrawn as pixel art.
 3. Level 2 — Pipe Dreams. Narrow pipe tunnels.
 4. Level 3 — Electrical Station. Tight metal halls and deathmoths.
 5. The Poolrooms. Safe. Open tiled halls, shallow water, pillars, arches. No entities.

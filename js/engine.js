@@ -58,6 +58,7 @@
   let ghostT = 0;
   let nien = null;
   let below = null;
+  let pixelBlit = false;
   let glimpse = null;
   let glimpseT = 5;
   let fireMouse = false;
@@ -2137,7 +2138,8 @@
         if (ty >= zbuf[x]) continue;
         const uf = (x - left) * spr.w / sw;
         if (uf < 0 || uf >= spr.w) continue;
-        const smooth = spr.w >= 96;
+        const smooth = !spr.pixel && spr.w >= 96;
+        if (spr.pixel) pixelBlit = true;
         for (let y = y0; y < y1; y++) {
           let vf = (y - top) * spr.h / height;
           if (s.flip) vf = spr.h - 1 - vf;
@@ -2229,7 +2231,7 @@
             continue;
           }
           shade(y * W + x, r, g, b, s.nien ? ty * 0.35 : ty, lit, 0);
-          if (!spr.photo && ty < 1.75 && s.alive && (x & 1) === 0 && x + 1 < W) {
+          if (!spr.photo && !spr.pixel && ty < 1.75 && s.alive && (x & 1) === 0 && x + 1 < W) {
             shade(y * W + x + 1, b * 0.55, g * 0.12, r * 0.2, ty, lit * 0.65, 0);
           }
         }
@@ -2620,10 +2622,11 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = "#120e08";
     ctx.fillRect(0, 0, vw, vh);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
+    ctx.imageSmoothingEnabled = !pixelBlit;
+    if (!pixelBlit) ctx.imageSmoothingQuality = "high";
     ctx.drawImage(world, ox, oy, dw, dh);
     ctx.imageSmoothingEnabled = false;
+    pixelBlit = false;
     if (level && player && (state === "play" || state === "card" || state === "dead")) {
       try { drawHUD(ox, oy, dw, dh); } catch (err) {
         if (window.ABG_report) window.ABG_report(err && err.message ? err.message : String(err));
