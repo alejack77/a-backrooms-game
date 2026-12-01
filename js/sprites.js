@@ -1009,70 +1009,168 @@
     });
   }
 
+  function hardCut(spr) {
+    const d = spr.data;
+    for (let i = 3; i < d.length; i += 4) {
+      if (d[i] < 42) {
+        d[i - 3] = 0;
+        d[i - 2] = 0;
+        d[i - 1] = 0;
+        d[i] = 0;
+      } else d[i] = 255;
+    }
+    spr.photo = true;
+    return spr;
+  }
+
+  /* High-resolution painted figure. Volumes, not blocks. Not a trace of the photograph. */
   function stealerPhoto(frame) {
-    const grip = frame % 4 === 0;
-    const reach = grip ? 0.92 : frame % 4 === 1 ? 0.72 : 0.48;
-    return photoSprite(240, 400, function (g, w, h) {
-      const cx = w / 2;
-      const body = g.createRadialGradient(cx, h * 0.48, 6, cx, h * 0.5, 70);
-      body.addColorStop(0, "rgba(62,40,30,0.95)");
-      body.addColorStop(0.6, "rgba(18,10,8,0.8)");
-      body.addColorStop(1, "rgba(0,0,0,0)");
-      g.fillStyle = body;
+    const grin = frame === 1 ? 1 : 0;
+    const curl = frame === 2 ? 8 : 0;
+    const tilt = frame === 3 ? 0.12 : 0.04;
+    const lean = frame === 3 ? 18 : 10;
+    return photoSprite(340, 390, function (g, w, h) {
+      const cx = w * 0.38 + lean;
+      function capsule(x0, y0, x1, y1, r0, r1, color, shade) {
+        const ang = Math.atan2(y1 - y0, x1 - x0);
+        const px = Math.cos(ang + Math.PI / 2);
+        const py = Math.sin(ang + Math.PI / 2);
+        g.fillStyle = shade;
+        g.beginPath();
+        g.moveTo(x0 + px * (r0 + 2), y0 + py * (r0 + 2));
+        g.lineTo(x1 + px * (r1 + 2), y1 + py * (r1 + 2));
+        g.arc(x1, y1, r1 + 2, ang + Math.PI / 2, ang - Math.PI / 2, true);
+        g.lineTo(x0 - px * (r0 + 2), y0 - py * (r0 + 2));
+        g.arc(x0, y0, r0 + 2, ang - Math.PI / 2, ang + Math.PI / 2, true);
+        g.fill();
+        const grd = g.createLinearGradient(x0 - px * r0, y0 - py * r0, x0 + px * r0, y0 + py * r0);
+        grd.addColorStop(0, color);
+        grd.addColorStop(1, shade);
+        g.fillStyle = grd;
+        g.beginPath();
+        g.moveTo(x0 + px * r0, y0 + py * r0);
+        g.lineTo(x1 + px * r1, y1 + py * r1);
+        g.arc(x1, y1, r1, ang + Math.PI / 2, ang - Math.PI / 2, true);
+        g.lineTo(x0 - px * r0, y0 - py * r0);
+        g.arc(x0, y0, r0, ang - Math.PI / 2, ang + Math.PI / 2, true);
+        g.fill();
+      }
+      const lit = "rgba(198,190,180,0.98)";
+      const mid = "rgba(150,142,134,0.98)";
+      const dim = "rgba(86,78,74,0.98)";
+      capsule(cx - 8, h * 0.56, cx - 20, h * 0.74, 11, 7, lit, dim);
+      capsule(cx - 20, h * 0.74, cx - 14, h * 0.96, 8, 4.5, mid, dim);
+      capsule(cx + 10, h * 0.56, cx + 22, h * 0.76, 11, 7, lit, dim);
+      capsule(cx + 22, h * 0.76, cx + 16, h * 0.97, 8, 4.5, mid, dim);
+      g.fillStyle = mid;
       g.beginPath();
-      g.ellipse(cx, h * 0.5, 28, 70, 0, 0, 6.3);
+      g.ellipse(cx, h * 0.6, 22, 14, 0, 0, 6.3);
       g.fill();
-      const head = g.createRadialGradient(cx, h * 0.14, 2, cx, h * 0.16, 28);
-      head.addColorStop(0, "rgba(84,56,42,0.95)");
-      head.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = lit;
+      g.beginPath();
+      g.ellipse(cx + 2, h * 0.28, 10, 16, 0.2, 0, 6.3);
+      g.fill();
+      g.fillStyle = dim;
+      g.beginPath();
+      g.ellipse(cx - 16, h * 0.975, 18, 6, -0.15, 0, 6.3);
+      g.ellipse(cx + 18, h * 0.98, 18, 6, 0.1, 0, 6.3);
+      g.fill();
+      g.fillStyle = mid;
+      g.beginPath();
+      g.ellipse(cx - 22, h * 0.972, 5, 3, 0.4, 0, 6.3);
+      g.ellipse(cx + 28, h * 0.976, 5, 3, -0.3, 0, 6.3);
+      g.fill();
+      g.fillStyle = lit;
+      g.beginPath();
+      g.moveTo(cx - 26, h * 0.34);
+      g.quadraticCurveTo(cx - 8, h * 0.3, cx + 4, h * 0.36);
+      g.lineTo(cx + 18, h * 0.4);
+      g.quadraticCurveTo(cx + 22, h * 0.62, cx + 12, h * 0.66);
+      g.quadraticCurveTo(cx, h * 0.6, cx - 14, h * 0.66);
+      g.quadraticCurveTo(cx - 28, h * 0.5, cx - 26, h * 0.34);
+      g.fill();
+      g.fillStyle = "rgba(54,46,44,0.72)";
+      g.beginPath();
+      g.ellipse(cx + 2, h * 0.52, 12, 18, 0.05, 0, 6.3);
+      g.fill();
+      g.strokeStyle = "rgba(214,206,196,0.45)";
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(cx - 16, h * 0.37);
+      g.quadraticCurveTo(cx - 6, h * 0.4, cx - 2, h * 0.36);
+      g.moveTo(cx + 2, h * 0.36);
+      g.quadraticCurveTo(cx + 12, h * 0.4, cx + 16, h * 0.38);
+      g.stroke();
+      capsule(cx - 22, h * 0.38, cx - 46, h * 0.55, 6, 4, lit, dim);
+      capsule(cx - 46, h * 0.55, cx - 34, h * 0.74, 4.5, 3, mid, dim);
+      const gripX = w * 0.86;
+      const gripY = h * 0.3;
+      capsule(cx + 16, h * 0.36, cx + 78, h * 0.26, 6, 4, lit, dim);
+      capsule(cx + 78, h * 0.26, gripX, gripY + 16, 4.2, 3.2, mid, dim);
+      function fingers(x, y, dir, up) {
+        for (let f = 0; f < 4; f++) {
+          const ox = (f - 1.5) * 5;
+          capsule(
+            x + ox * 0.3, y,
+            x + dir * (16 - curl * 0.3) + ox,
+            y + up * (28 + f * 3) - curl * 0.6,
+            2.1, 1.1, mid, dim
+          );
+          g.fillStyle = "rgba(20,16,16,0.95)";
+          g.beginPath();
+          g.arc(x + dir * (16 - curl * 0.3) + ox, y + up * (28 + f * 3) - curl * 0.6, 1.6, 0, 6.3);
+          g.fill();
+        }
+      }
+      fingers(cx - 34, h * 0.74, -1, 1);
+      fingers(gripX, gripY + 10, 1, 0.35);
+      g.save();
+      g.translate(cx + 6, h * 0.16);
+      g.rotate(tilt);
+      const head = g.createRadialGradient(-6, -10, 4, 2, 4, 48);
+      head.addColorStop(0, "rgba(214,206,196,0.99)");
+      head.addColorStop(0.6, "rgba(154,146,138,0.96)");
+      head.addColorStop(1, "rgba(70,64,60,0.0)");
       g.fillStyle = head;
       g.beginPath();
-      g.ellipse(cx, h * 0.15, 14, 22, 0, 0, 6.3);
+      g.ellipse(0, 6, 26, 42, 0, 0, 6.3);
       g.fill();
-      g.fillStyle = "rgba(236,232,220,0.95)";
+      g.fillStyle = "rgba(236,230,220,0.98)";
       g.beginPath();
-      g.arc(cx - 5, h * 0.14, 1.6, 0, 6.3);
-      g.arc(cx + 6, h * 0.145, 1.6, 0, 6.3);
+      g.arc(-8, -2, 1.5, 0, 6.3);
+      g.arc(9, -1, 1.5, 0, 6.3);
       g.fill();
-      const grin = 10 + (frame % 4) * 3;
-      g.strokeStyle = "rgba(220,206,186,0.9)";
-      g.lineWidth = 1;
-      for (let i = 0; i < grin; i++) {
-        const x = cx - grin + i * 2;
-        g.beginPath();
-        g.moveTo(x, h * 0.2);
-        g.lineTo(x, h * 0.2 + 5);
-        g.stroke();
-      }
-      g.strokeStyle = "rgba(42,26,20,0.95)";
-      g.lineWidth = 5;
-      g.lineCap = "round";
+      const mw = 18 + grin * 7;
+      g.fillStyle = "rgba(18,6,8,0.98)";
       g.beginPath();
-      g.moveTo(cx - 12, h * 0.38);
-      g.quadraticCurveTo(cx - w * reach * 0.45, h * 0.36, cx - w * reach * 0.48, h * 0.42);
-      g.moveTo(cx + 12, h * 0.38);
-      g.quadraticCurveTo(cx + w * reach * 0.45, h * 0.34, cx + w * reach * 0.48, h * 0.4);
+      g.ellipse(1, 16, mw, 11 + grin * 2, 0, 0, 6.3);
+      g.fill();
+      g.strokeStyle = "rgba(176,124,118,0.95)";
+      g.lineWidth = 2;
+      g.beginPath();
+      g.ellipse(1, 14, mw + 1, 8, 0, Math.PI * 1.08, Math.PI * 1.92);
       g.stroke();
-      g.lineWidth = 1.3;
-      g.strokeStyle = "rgba(70,48,40,0.9)";
-      [-1, 1].forEach(function (s) {
-        const hx = cx + s * w * reach * 0.48;
-        const hy = h * (s < 0 ? 0.42 : 0.4);
-        for (let f = 0; f < 4; f++) {
-          g.beginPath();
-          g.moveTo(hx, hy);
-          g.lineTo(hx + s * (10 + f * 4), hy + 16 + f * 3);
-          g.stroke();
-        }
+      g.fillStyle = "rgba(226,216,202,0.95)";
+      [-12, -7, -2, 3, 8, 12].forEach(function (tx, i) {
+        const x = tx * (mw / 18);
+        g.fillRect(x, 8, i % 2 ? 2 : 1.4, 4 + (i % 3));
       });
-      g.lineWidth = 4;
-      g.strokeStyle = "rgba(28,16,14,0.9)";
+      g.strokeStyle = "rgba(132,24,28,0.95)";
+      g.lineWidth = 1.6;
       g.beginPath();
-      g.moveTo(cx - 6, h * 0.68);
-      g.lineTo(cx - 8, h * 0.97);
-      g.moveTo(cx + 6, h * 0.68);
-      g.lineTo(cx + 10, h * 0.98);
+      g.moveTo(mw * 0.65, 20);
+      g.lineTo(mw * 0.4, 32);
       g.stroke();
+      g.strokeStyle = "rgba(8,6,8,0.95)";
+      g.lineWidth = 1.3;
+      const strands = [-22, -16, -9, 8, 15, 22, -4, 3];
+      strands.forEach(function (x0, i) {
+        g.beginPath();
+        g.moveTo(x0, -30);
+        g.quadraticCurveTo(x0 + (i % 2 ? 8 : -6), 8, x0 + (i % 3) * 2, 36 + (i % 4) * 16);
+        g.stroke();
+      });
+      g.restore();
     });
   }
 
@@ -1150,7 +1248,40 @@
     watchman: [0, 1, 2, 1].map(photoHuman({ eyes: true, hi: "rgba(28,32,48,0.94)", head: "rgba(130,112,100,0.9)" })),
     scratcher: [0, 1, 2, 1].map(photoHuman({ eyes: true, blood: true, hi: "rgba(48,32,28,0.94)" })),
     starved: [0, 1, 2, 1].map(photoHuman({ eyes: true, blood: true, bulk: 16, headW: 11, headH: 18, hi: "rgba(48,34,30,0.94)" })),
-    stealer: [0, 1, 2, 3].map(stealerPhoto),
+    stealer: [0, 1, 2, 3].map(function (f) { return hardCut(stealerPhoto(f)); }),
+    gurney: [0, 1].map(function () {
+      return photoSprite(180, 80, function (g, w, h) {
+        g.strokeStyle = "rgba(150,156,150,0.9)";
+        g.lineWidth = 4;
+        g.strokeRect(16, 28, 140, 28);
+        g.strokeStyle = "rgba(40,44,48,0.9)";
+        g.beginPath();
+        g.arc(36, 62, 8, 0, 6.3);
+        g.arc(140, 62, 8, 0, 6.3);
+        g.stroke();
+      });
+    }),
+    wheelchair: [0].map(function () {
+      return photoSprite(120, 140, function (g) {
+        g.strokeStyle = "rgba(40,42,48,0.92)";
+        g.lineWidth = 3;
+        g.beginPath();
+        g.arc(40, 90, 28, 0, 6.3);
+        g.moveTo(70, 90);
+        g.lineTo(96, 40);
+        g.lineTo(70, 36);
+        g.stroke();
+      });
+    }),
+    sign: [0].map(function () {
+      return photoSprite(80, 48, function (g, w, h) {
+        g.fillStyle = "rgba(20,48,40,0.92)";
+        g.fillRect(4, 6, w - 8, h - 12);
+        g.fillStyle = "rgba(220,230,220,0.9)";
+        g.fillRect(12, 16, w - 24, 4);
+        g.fillRect(12, 26, w - 36, 3);
+      });
+    }),
     hound: [0, 1, 2, 1].map(photoHuman({ w: 220, h: 120, bulk: 40, headW: 22, headH: 14, eyes: true, eye: "rgba(160,40,36,0.85)", blood: true, hi: "rgba(50,40,36,0.92)" })),
     moth: [0, 1, 2, 1].map(photoHuman({ w: 200, h: 120, bulk: 18, hi: "rgba(70,60,40,0.8)", head: "rgba(40,32,24,0.85)" })),
     faceling: [0, 1, 2, 1].map(photoHuman({ blood: true, hi: "rgba(60,56,54,0.92)", head: "rgba(160,146,134,0.9)" })),
@@ -1192,15 +1323,16 @@
   ABG.ENT = {
     crawler: ent({ hp: 40, speed: 1.7, dmg: 10, sight: 7, scale: 0.78, ai: "chase", sprite: "crawler", radius: 0.22, freezeWatch: true, cling: "ceiling", voice: "click", spider: true }),
     watcher: ent({ hp: 28, speed: 1.35, dmg: 12, sight: 9, scale: 0.62, ai: "stalk", sprite: "watcher", hover: 0.15, radius: 0.2, freezeWatch: true, darkOnly: true, peek: true, voice: "breath" }),
-    figure: ent({ hp: 50, speed: 1.25, dmg: 12, sight: 8, scale: 1.05, ai: "stalk", sprite: "figure", freezeWatch: true, peek: true, voice: "breath" }),
-    clerk: ent({ hp: 42, speed: 1.15, dmg: 10, sight: 8, scale: 0.96, ai: "stalk", sprite: "figure", tint: [0.75, 0.8, 0.9], freezeWatch: true, peek: true, voice: "whisper" }),
-    guest: ent({ hp: 48, speed: 1.3, dmg: 14, sight: 8, scale: 1.0, ai: "stalk", sprite: "figure", tint: [0.95, 0.55, 0.5], freezeWatch: true, peek: true, voice: "whisper" }),
-    neighbor: ent({ hp: 46, speed: 1.4, dmg: 12, sight: 9, scale: 0.96, ai: "stalk", sprite: "figure", tint: [0.7, 0.78, 0.64], freezeWatch: true, peek: true, voice: "breath" }),
-    motion: ent({ hp: 36, speed: 2.15, dmg: 10, sight: 9, scale: 0.92, ai: "chase", sprite: "figure", tint: [0.7, 0.78, 1], voice: "static" }),
+    figure: ent({ hp: 50, speed: 1.25, dmg: 12, sight: 8, scale: 1.05, ai: "stalk", sprite: "figure", freezeWatch: true, peek: true, voice: "breath", jerky: true }),
+    clerk: ent({ hp: 42, speed: 1.15, dmg: 10, sight: 8, scale: 0.96, ai: "stalk", sprite: "figure", tint: [0.75, 0.8, 0.9], freezeWatch: true, peek: true, voice: "whisper", jerky: true }),
+    guest: ent({ hp: 48, speed: 1.3, dmg: 14, sight: 8, scale: 1.0, ai: "stalk", sprite: "figure", tint: [0.95, 0.55, 0.5], freezeWatch: true, peek: true, voice: "whisper", jerky: true }),
+    neighbor: ent({ hp: 46, speed: 1.4, dmg: 12, sight: 9, scale: 0.96, ai: "stalk", sprite: "figure", tint: [0.7, 0.78, 0.64], freezeWatch: true, peek: true, voice: "breath", jerky: true }),
+    motion: ent({ hp: 36, speed: 2.15, dmg: 10, sight: 9, scale: 0.92, ai: "chase", sprite: "figure", tint: [0.7, 0.78, 1], voice: "static", jerky: true }),
     pressure: ent({ hp: 44, speed: 1.55, dmg: 12, sight: 8, scale: 0.9, ai: "chase", sprite: "pressure", cling: "wall", voice: "click" }),
     spark: ent({ hp: 32, speed: 1.7, dmg: 8, sight: 8, scale: 0.8, ai: "blink", sprite: "spark", voice: "click" }),
     partygoer: ent({ hp: 48, speed: 1.05, dmg: 14, sight: 9.5, scale: 1.18, ai: "party", sprite: "party", chase: 2.4, voice: "laugh" }),
-    hunter: ent({ hp: 9999, speed: 2.55, dmg: 22, sight: 99, scale: 1.05, ai: "hunt", sprite: "hunter", immortal: true, radius: 0.24, voice: "breath" }),
+    hunter: ent({ hp: 9999, speed: 2.55, dmg: 22, sight: 99, scale: 1.05, ai: "hunt", sprite: "hunter", immortal: true, radius: 0.24, voice: "breath", jerky: true }),
+    evac: ent({ hp: 9999, speed: 3.45, dmg: 100, sight: 99, scale: 1.02, ai: "hunt", sprite: "hunter", immortal: true, radius: 0.28, voice: "breath", jerky: true }),
     shade: ent({ hp: 36, speed: 1.6, dmg: 14, sight: 6, scale: 0.95, ai: "stalk", sprite: "shade", freezeWatch: true, darkOnly: true, cling: "ceiling", voice: "whisper" }),
     swimmer: ent({ hp: 40, speed: 1.65, dmg: 12, sight: 8, scale: 0.78, ai: "water", sprite: "swimmer", voice: "wet" }),
     face: ent({ hp: 30, speed: 1.2, dmg: 12, sight: 10, scale: 0.55, ai: "stalk", sprite: "face", hover: 0.22, freezeWatch: true, peek: true, voice: "whisper" }),
@@ -1225,7 +1357,10 @@
   ABG.PROP = {
     balloon: { sprite: "balloon", scale: 0.46, bob: 0.05 },
     cake: { sprite: "cake", scale: 0.34, bob: 0 },
-    streamer: { sprite: "streamer", scale: 0.72, bob: 0.02 }
+    streamer: { sprite: "streamer", scale: 0.72, bob: 0.02 },
+    gurney: { sprite: "gurney", scale: 0.55, bob: 0 },
+    wheelchair: { sprite: "wheelchair", scale: 0.48, bob: 0 },
+    sign: { sprite: "sign", scale: 0.36, bob: 0 }
   };
 
   ABG.ITEM = {
@@ -1255,39 +1390,6 @@
     radio: { sprite: "radio", scale: 0.4 }
   };
 
-  /* Photo-derived pixel frames. The doorway set keeps the black door. The other set is the cutout. */
-  (function () {
-    const sets = [
-      [window.ABG_STEALER_PNG, "stealer"],
-      [window.ABG_STEALER_DOOR, "stealerDoor"]
-    ].filter(function (pair) { return pair[0] && pair[0].length; });
-    if (!sets.length) return;
-    ABG.stealerReady = false;
-    let left = 0;
-    sets.forEach(function (pair) { left += pair[0].length; });
-    sets.forEach(function (pair) {
-      const list = pair[0];
-      const key = pair[1];
-      ABG.sprites[key] = ABG.sprites.stealer.slice();
-      list.forEach(function (b64, i) {
-        const img = new Image();
-        function done() {
-          left -= 1;
-          if (left <= 0) ABG.stealerReady = true;
-        }
-        img.onload = function () {
-          const c = document.createElement("canvas");
-          c.width = img.width;
-          c.height = img.height;
-          const g = c.getContext("2d");
-          g.imageSmoothingEnabled = false;
-          g.drawImage(img, 0, 0);
-          ABG.sprites[key][i] = { w: c.width, h: c.height, data: g.getImageData(0, 0, c.width, c.height).data, pixel: true };
-          done();
-        };
-        img.onerror = done;
-        img.src = "data:image/png;base64," + b64;
-      });
-    });
-  })();
+  ABG.sprites.stealerDoor = ABG.sprites.stealer;
+  ABG.stealerReady = true;
 })();

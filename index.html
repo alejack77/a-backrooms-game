@@ -10,10 +10,10 @@
   <meta name="apple-mobile-web-app-title" content="Backrooms">
   <meta name="theme-color" content="#05040a">
   <meta name="description" content="A Backrooms Game — a raycasted first-person wander through yellow halls and the levels past them.">
-  <link rel="manifest" href="manifest.webmanifest?v=17">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=17">
-  <link rel="icon" href="icons/icon-192.png?v=17" type="image/png">
-  <link rel="stylesheet" href="css/game.css?v=17">
+  <link rel="manifest" href="manifest.webmanifest?v=18">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=18">
+  <link rel="icon" href="icons/icon-192.png?v=18" type="image/png">
+  <link rel="stylesheet" href="css/game.css?v=18">
 </head>
 <body>
   <div id="boot-error" hidden style="position:fixed;left:12px;right:12px;top:12px;z-index:40;background:#f0e2a8;color:#14110a;padding:14px 16px;font:16px/1.4 Courier New,monospace"></div>
@@ -41,13 +41,14 @@
         <h1>A Backrooms Game</h1>
         <img id="title-portrait" class="portrait" alt="Subject 07, facing the camera">
         <p class="tag">SUBJECT 07. A lab worker. The tape is still running.</p>
-        <p class="fine" id="version-label">v17</p>
+        <p class="fine" id="version-label">v18</p>
         <div class="actions">
           <button class="primary" id="btn-start" type="button">Click to start</button>
           <button id="btn-select" type="button">Level select</button>
           <button id="btn-install" type="button">Install / Add to Home Screen</button>
           <button id="btn-news" type="button">What's new</button>
         </div>
+        <p class="fine music-row">Music <input id="music-vol" type="range" min="0" max="100" value="70"> <button id="btn-mute" type="button">Mute music</button></p>
         <p class="fine" id="ios-help" hidden></p>
         <p class="hint">WASD move · mouse look · click or Space to shoot<br>E or GRAB for doors and objects · U or USE for the item in hand · I or BAG for the inventory<br>F flashlight · M map · 1–9 choose a slot · G god mode · N next level</p>
         <p class="fine">Touch: joystick, drag the right side to look, FIRE / USE / GRAB / BAG / LIGHT / MAP.</p>
@@ -148,15 +149,15 @@
     </div>
   </div>
   <button id="update-banner" type="button" hidden>Update available - tap to reload</button>
-  <script src="js/version.js?v=17"></script>
-  <script src="js/pwa.js?v=17"></script>
-  <script src="js/util.js?v=17"></script>
-  <script src="js/hero.js?v=17"></script>
-  <script src="js/audio.js?v=17"></script>
-  <script src="js/stealer-photo.js?v=17"></script>
-  <script src="js/sprites.js?v=17"></script>
-  <script src="js/textures.js?v=17"></script>
-  <script src="js/levels.js?v=17"></script>
-  <script src="js/engine.js?v=17"></script>
+  <script src="js/version.js?v=18"></script>
+  <script src="js/pwa.js?v=18"></script>
+  <script src="js/util.js?v=18"></script>
+  <script src="js/hero.js?v=18"></script>
+  <script src="js/audio.js?v=18"></script>
+  <script src="js/stealer-photo.js?v=18"></script>
+  <script src="js/sprites.js?v=18"></script>
+  <script src="js/textures.js?v=18"></script>
+  <script src="js/levels.js?v=18"></script>
+  <script src="js/engine.js?v=18"></script>
 </body>
 </html>

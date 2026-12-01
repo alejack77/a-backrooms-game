@@ -1,6 +1,16 @@
 /* Keep this string identical to VERSION in sw.js */
-window.ABG_VERSION = "17";
+window.ABG_VERSION = "18";
 window.ABG_CHANGELOG = [
+  {
+    version: "18",
+    notes: [
+      "Motion is hills you walk up, houses with roofs, and a glass hill with the castle on top.",
+      "Level ! is a straight hospital hall under red evacuation lights. They start behind you.",
+      "Each level has its own music. The volume is on the title screen.",
+      "The Skin-Stealer is painted again: tall, gaunt, and shaded.",
+      "If the game catches tampering, the unlisted room opens."
+    ]
+  },
   {
     version: "17",
     notes: [

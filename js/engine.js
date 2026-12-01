@@ -38,6 +38,11 @@
   let time = 0;
   let cardT = 0;
   let shake = 0;
+  let cheatGrace = 1;
+  let cheatWall = 0;
+  let watchX = 0;
+  let watchY = 0;
+  let condemned = false;
   let scareT = 0;
   let scareEnt = null;
   let scareCd = 0;
@@ -91,6 +96,29 @@
     if (level.ocean && (x < 0 || y < 0 || y >= level.h || x >= level.w)) return "D";
     if (x < 0 || y < 0 || y >= level.h || x >= level.w) return "#";
     return level.map[y][x];
+  }
+
+  function groundAt(x, y) {
+    const elev = level && level.elev;
+    if (!elev) return 0;
+    const w = level.w;
+    const h = level.h;
+    const x0 = Math.max(0, Math.min(w - 1, x | 0));
+    const y0 = Math.max(0, Math.min(h - 1, y | 0));
+    const x1 = Math.min(w - 1, x0 + 1);
+    const y1 = Math.min(h - 1, y0 + 1);
+    const tx = x - (x | 0);
+    const ty = y - (y | 0);
+    const a = elev[y0 * w + x0];
+    const b = elev[y0 * w + x1];
+    const c = elev[y1 * w + x0];
+    const d = elev[y1 * w + x1];
+    return a * (1 - tx) * (1 - ty) + b * tx * (1 - ty) + c * (1 - tx) * ty + d * tx * ty;
+  }
+
+  function climbOk(nx, ny) {
+    if (!level || !level.elev || !player) return true;
+    return groundAt(nx, ny) - groundAt(player.x, player.y) < 0.32;
   }
 
   function floorZ(ch) {
@@ -403,6 +431,20 @@
   }
 
   function openExit() {
+    if (level.sealLeft > 0) {
+      toast("It does not open.");
+      ABG.audio.locked();
+      return;
+    }
+    if (level.id === "cheated") {
+      ABG.audio.door();
+      closeOverlays();
+      state = "title";
+      document.body.classList.remove("playing");
+      show("panel-title");
+      ABG.audio.start("hum");
+      return;
+    }
     if (level.needKey && !spendKey()) {
       const card = bag.some(function (it) { return it.kind === "keycard"; });
       toast(card ? "The ROOM KEY is not for this door." : "Locked. The key is still in here.");
@@ -616,6 +658,13 @@
     if (level.safe) bits.push("no one will hurt you");
     document.getElementById("card-note").textContent = bits.join("  ·  ");
     ABG.audio.start(level.theme.audio || "hum");
+    if (level.elev) {
+      player.feet = groundAt(player.x, player.y);
+      player.eye = player.feet + 0.52;
+    }
+    cheatGrace = 0.8;
+    watchX = player.x;
+    watchY = player.y;
     resetParts();
     reveal();
     nien = level.nien ? { ang: level.spawn.a + 0.35, radius: 6.2, rise: 0.8, cool: 3 } : null;
@@ -728,6 +777,7 @@
     if (!player || !level) return;
     player.x = level.spawn.x;
     player.y = level.spawn.y;
+    cheatGrace = 0.6;
     player.a = level.spawn.a;
     player.pitch = 0;
     player.invul = 1.5;
@@ -810,6 +860,13 @@
     document.body.classList.add("playing");
     hideScreen();
     ABG.audio.start(level.theme.audio || "hum");
+    if (level.elev) {
+      player.feet = groundAt(player.x, player.y);
+      player.eye = player.feet + 0.52;
+    }
+    cheatGrace = 0.8;
+    watchX = player.x;
+    watchY = player.y;
     resetParts();
     reveal();
     nien = level.nien ? { ang: level.spawn.a + 0.35, radius: 6.2, rise: 0.8, cool: 3 } : null;
@@ -1071,17 +1128,36 @@
       return;
     }
     e.frozen = false;
+    const burst = e.burst > 0 ? 2.15 : 1;
     if (proto.jerky) {
       e.jerk = (e.jerk || 0) - dt;
       if (e.jerk > 0) return;
-      const skip = Math.random() < 0.22;
-      e.jerk = skip ? 0.42 + Math.random() * 0.28 : 0.07 + Math.random() * 0.1;
+      const skip = Math.random() < 0.28;
+      e.jerk = skip ? 0.38 + Math.random() * 0.34 : 0.05 + Math.random() * 0.08;
       e.pose = (e.pose || 0) + (skip ? 2 : 1);
-      stepToward(e, tx, ty, speed, skip ? 0.46 : 0.14, pass);
+      stepToward(e, tx, ty, speed * burst, skip ? 0.5 : 0.12, pass);
       return;
     }
     e.pose = (e.pose || 0) + dt * 2.2;
-    stepToward(e, tx, ty, speed, dt, pass);
+    stepToward(e, tx, ty, speed * burst, dt, pass);
+  }
+
+  function haunt(e, proto, dt) {
+    if (e.type === "smiler" || e.type === "grinner") return;
+    const seen = inView(e);
+    e.unseen = seen ? 0 : (e.unseen || 0) + dt;
+    if (!seen && e.unseen > 0.35 && Math.random() < dt * 1.6) {
+      e.burst = 0.32;
+      e.pose = (e.pose || 0) + 2;
+    }
+    if (e.burst > 0) e.burst -= dt;
+    e.tiltT = (e.tiltT || 0) - dt;
+    if (e.tiltT <= 0 && Math.random() < dt * 0.9) {
+      e.tilt = (Math.random() - 0.5) * 0.1;
+      e.tiltT = 0.25 + Math.random() * 0.7;
+      e.twitchX = (Math.random() - 0.5) * 0.05;
+      e.twitchY = (Math.random() - 0.5) * 0.03;
+    }
   }
 
   function peekToward(e, proto, d, dt) {
@@ -1115,6 +1191,7 @@
   function updateEnt(e, dt) {
     const proto = ABG.ENT[e.type];
     if (!proto) return;
+    haunt(e, proto, dt);
     if (e.atk > 0) e.atk -= dt;
     if (e.hurt > 0) e.hurt -= dt;
     e.twitchT = (e.twitchT || 0) - dt;
@@ -1280,6 +1357,11 @@
       return;
     }
     if (proto.ai === "hunt") {
+      if (e.wake > 0) {
+        e.wake -= dt;
+        e.frozen = true;
+        return;
+      }
       e.pathT = (e.pathT || 0) - dt;
       if (e.pathT <= 0) {
         e.pathT = 0.35;
@@ -1386,10 +1468,57 @@
     touchPlayer(e, proto.dmg);
   }
 
+  function condemn() {
+    if (condemned || !ABG.CHEATED) return;
+    condemned = true;
+    const def = ABG.CHEATED;
+    level = ABG.build(def);
+    currentDef = def;
+    player = freshPlayer();
+    player.hp = Math.min(player.hp, player.max);
+    state = "play";
+    document.body.classList.add("playing");
+    hideScreen();
+    cheatGrace = 2;
+    watchX = player.x;
+    watchY = player.y;
+    ABG.audio.start("dark");
+    toast("YOU CHEATED");
+  }
+
+  function watchCheat(dt) {
+    if (!player || state !== "play" || player.god || !level || level.id === "cheated" || condemned) return;
+    if (cheatGrace > 0) {
+      cheatGrace -= dt;
+      watchX = player.x;
+      watchY = player.y;
+      return;
+    }
+    if (player.hp > player.max + 1.5 || player.max > 100) return condemn();
+    if (player.ammo > 99 || player.battery > 101) return condemn();
+    const bagBad = bag.some(function (it) {
+      const spec = ABG.GEAR[it.kind];
+      if (!spec || spec.keep) return false;
+      return it.charges > spec.charges + 2;
+    });
+    if (bagBad) return condemn();
+    const dist = Math.hypot(player.x - watchX, player.y - watchY);
+    const speed = (level.theme.speed || 2.55);
+    if (dt > 0.012 && dt < 0.05 && !player.falling && dist > speed * dt + 0.9 && dist > 1.5) return condemn();
+    if (!canWalk(player.x, player.y)) cheatWall += dt;
+    else cheatWall = 0;
+    if (cheatWall > 0.5) return condemn();
+    watchX = player.x;
+    watchY = player.y;
+  }
+
   function updatePlay(dt) {
     if (edge.KeyF && !bagOpen && !readerOpen && !player.hiding) player.flash = !player.flash;
     if ((grabPulse || edge.KeyE) && !bagOpen && !readerOpen) tryGrab();
     if (state !== "play") return;
+    if (level.sealLeft > 0) level.sealLeft = Math.max(0, level.sealLeft - dt);
+    watchCheat(dt);
+    if (level.runHunt) ABG.audio.heart(true, true);
     if ((usePulse || edge.KeyU) && !readerOpen) useSelected();
     let forward = 0;
     let strafe = 0;
@@ -1441,8 +1570,14 @@
     const sa = Math.sin(player.a);
     const vx = (ca * forward - sa * strafe) * speed * dt;
     const vy = (sa * forward + ca * strafe) * speed * dt;
-    if (!player.falling && canWalk(player.x + vx, player.y)) player.x += vx;
-    if (!player.falling && canWalk(player.x, player.y + vy)) player.y += vy;
+    if (!player.falling && canWalk(player.x + vx, player.y) && climbOk(player.x + vx, player.y)) player.x += vx;
+    if (!player.falling && canWalk(player.x, player.y + vy) && climbOk(player.x, player.y + vy)) player.y += vy;
+    if (level.elev) {
+      const gnd = groundAt(player.x, player.y);
+      if (player.feet == null) player.feet = gnd;
+      player.feet += (gnd - player.feet) * Math.min(1, dt * 7);
+      player.eye = player.feet + 0.52;
+    }
     if (!canWalk(player.x, player.y)) {
       for (let k = 0; k < 8; k++) {
         const nx = player.x + Math.cos(k) * 0.25;
@@ -1655,6 +1790,118 @@
     );
   }
 
+  function houseAt(mx, my) {
+    const hs = level.houses;
+    if (!hs) return null;
+    for (let i = 0; i < hs.length; i++) {
+      const house = hs[i];
+      if (mx >= house.x && mx < house.x + house.w && my >= house.y && my < house.y + house.d) return house;
+    }
+    return null;
+  }
+
+  function renderTerrain(dirX, dirY, planeX, planeY, horizon) {
+    const fog = level.theme.fog;
+    const skyH = level.theme.skyHorizon || fog;
+    const skyT = level.theme.skyTop || [90, 110, 140];
+    const eye = player.eye;
+    for (let x = 0; x < W; x++) {
+      zbuf[x] = 36;
+      const cam = (2 * x) / W - 1;
+      const rx = dirX + planeX * cam;
+      const ry = dirY + planeY * cam;
+      for (let y = 0; y < H; y++) {
+        const u = ABG.clamp((horizon - y) / (H * 0.9), 0, 1);
+        if (u > 0) {
+          put(y * W + x,
+            skyH[0] + (skyT[0] - skyH[0]) * u,
+            skyH[1] + (skyT[1] - skyH[1]) * u,
+            skyH[2] + (skyT[2] - skyH[2]) * u);
+        }
+      }
+      let prev = H;
+      let dist = 0.2;
+      while (dist < 34) {
+        const step = dist < 5 ? 0.07 : dist < 12 ? 0.14 : 0.28;
+        const wx = player.x + rx * dist;
+        const wy = player.y + ry * dist;
+        const mx = wx | 0;
+        const my = wy | 0;
+        const ch = cell(mx, my);
+        const gnd = groundAt(wx, wy);
+        let sy = horizon + (H * (eye - gnd)) / dist;
+        const yTopF = Math.max(0, Math.min(H, sy | 0));
+        const yBotF = Math.max(0, Math.min(H, prev | 0));
+        if (yTopF < yBotF && WALK[ch]) {
+          let rgb;
+          if (ch === "g") {
+            const sheen = 0.35 + 0.4 * (0.5 + 0.5 * Math.sin(wx * 1.4 + wy * 0.8 + time * 0.5));
+            rgb = [90 + sheen * 120, 150 + sheen * 70, 170 + sheen * 60];
+          } else {
+            const n = ((mx * 3 + my * 5) & 7) - 3;
+            rgb = [58 + gnd * 20 + n, 112 + gnd * 28, 58 + n];
+          }
+          const light = lightAt(dist, x, 0);
+          for (let y = yTopF; y < yBotF; y++) shade(y * W + x, rgb[0], rgb[1], rgb[2], dist, light, 0);
+        }
+        if (sy < prev) prev = sy;
+        if (!WALK[ch]) {
+          const house = houseAt(mx, my);
+          let top = gnd + 1.2;
+          if (house) {
+            const u = (wx - (house.x + house.w * 0.5)) / (house.w * 0.5);
+            top = gnd + 1.15 + 0.95 * (1 - Math.min(1, Math.abs(u)));
+          } else if (ch === "C") top = gnd + 2.7 + ((mx + my) % 3 === 0 ? 0.4 : 0);
+          else if (ch === "X") top = gnd + 1.6;
+          const yTop = horizon + (H * (eye - top)) / dist;
+          const yBase = horizon + (H * (eye - gnd)) / dist;
+          const y0 = yTop < 0 ? 0 : yTop | 0;
+          const y1 = yBase > H ? H : yBase | 0;
+          const span = Math.max(1, yBase - yTop);
+          const light = lightAt(dist, x, 0);
+          let wallX = Math.abs(rx) > Math.abs(ry) ? wy : wx;
+          wallX -= Math.floor(wallX);
+          let texX = (wallX * 32) | 0;
+          if (texX < 0) texX = 0;
+          if (texX > 31) texX = 31;
+          const tex = ch === "X" && level.tex.door ? level.tex.door : ch === "C" && level.tex.castle ? level.tex.castle : level.tex.wall;
+          for (let y = y0; y < y1; y++) {
+            const frac = (y - yTop) / span;
+            const z = eye - ((y + 0.5) - horizon) * dist / H;
+            let r;
+            let g;
+            let b;
+            const roof = house && z > gnd + 1.15;
+            if (roof) {
+              r = 92; g = 64; b = 60;
+            } else if (house && frac > 0.28 && frac < 0.62 && texX > 8 && texX < 24) {
+              if (house.lit && texX > 14 && texX < 20) {
+                r = 220; g = 176; b = 90;
+              } else {
+                r = 28; g = 34; b = 42;
+              }
+            } else if (house && house.door === mx && my === house.y + house.d - 1 && texX > 10 && texX < 22 && frac > 0.35) {
+              r = 46; g = 34; b = 32;
+            } else if (house) {
+              r = 156; g = 124; b = 112;
+            } else {
+              let texY = (frac * 32) | 0;
+              if (texY > 31) texY = 31;
+              const c = sample(tex, texX, texY);
+              r = c[0] * 0.55 + 70;
+              g = c[1] * 0.55 + 64;
+              b = c[2] * 0.55 + 60;
+            }
+            shade(y * W + x, r, g, b, dist, light, 0);
+          }
+          zbuf[x] = dist;
+          break;
+        }
+        dist += step;
+      }
+    }
+  }
+
   function renderWorld() {
     const th = level.theme;
     const dirX = Math.cos(player.a);
@@ -1679,9 +1926,18 @@
         0.7 + 0.28 * Math.sin(t + 4) * (1 - ten) + ten * 0.42
       ];
     }
+    if (level.runHunt) {
+      const pulse = 0.55 + 0.45 * Math.abs(Math.sin(time * 9));
+      tint = [1, 0.22 * pulse, 0.16 * pulse];
+      shake = Math.max(shake, 0.42);
+    }
+    if (level.id === "cheated") {
+      tint = [1, 0.35, 0.32];
+    }
     look = { tint: tint, ambient: th.ambient * flick * (level.lights === false ? 0.12 : 1), flick: flick };
     const fog = th.fog;
 
+    if (!level.heightmap) {
     for (let y = 0; y < H; y++) {
       const isFloor = y > horizon;
       const p = isFloor ? y - horizon : horizon - y;
@@ -1959,6 +2215,7 @@
         zbuf[x] = dist;
       }
     }
+    } else renderTerrain(dirX, dirY, planeX, planeY, horizon);
 
     const sprites = [];
     level.ents.forEach(function (e) {
@@ -1969,7 +2226,7 @@
       if (protoDark) return;
       const cling = e.cling || 0;
       sprites.push({
-        x: e.x + (e.twitchX || 0),
+        x: e.x + (e.twitchX || 0) + (e.tilt || 0),
         y: e.y + (e.twitchY || 0),
         z: (e.x - player.x) * (e.x - player.x) + (e.y - player.y) * (e.y - player.y),
         sprite: e.type === "stealer" && level.themeId === "doorway" ? "stealerDoor" : proto.sprite,
@@ -2483,6 +2740,17 @@
       }
     }
     if (mapOn) drawMap(ox + dw - 150, oy + 12, 136);
+    if (level && level.id === "cheated" && state === "play") {
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(190, 16, 22, 0.94)";
+      ctx.font = "bold 28px Courier New, monospace";
+      ctx.fillText("YOU CHEATED", cx, cy - 8);
+      ctx.font = "13px Courier New, monospace";
+      ctx.fillStyle = "rgba(150, 24, 28, 0.85)";
+      ctx.fillText(level.sealLeft > 0 ? "There is no door." : "The wall gives.", cx, cy + 18);
+      ctx.textAlign = "left";
+      ctx.font = "12px 'Courier New', monospace";
+    }
     if (player.hiding && state === "play") {
       ctx.fillStyle = "rgba(0,0,0,0.72)";
       ctx.fillRect(ox, oy, dw, dh);
@@ -2914,6 +3182,65 @@
   } catch (err) {
     if (window.ABG_report) window.ABG_report(err && err.message ? err.message : String(err));
   }
+
+  function jumpPlay(def) {
+    level = ABG.build(def);
+    currentDef = def;
+    player = freshPlayer();
+    if (level.elev) {
+      player.feet = groundAt(player.x, player.y);
+      player.eye = player.feet + 0.52;
+    }
+    state = "play";
+    cardT = 0.01;
+    document.body.classList.add("playing");
+    hideScreen();
+    cheatGrace = 1.2;
+    watchX = player.x;
+    watchY = player.y;
+    ABG.audio.start(level.theme.audio || "hum");
+  }
+
+  ABG.previewMotion = function (where) {
+    const i = ABG.CAMPAIGN.findIndex(function (c) { return c.id === "motion"; });
+    jumpPlay(ABG.CAMPAIGN[i]);
+    player.pitch = -4;
+    player.x = 11.5;
+    player.y = 24.2;
+    player.a = Math.atan2(28 - player.y, 6.5 - player.x);
+    if (where === "glass") {
+      player.x = 20.5;
+      player.y = 24.5;
+      player.a = -Math.PI / 2;
+    }
+    if (where === "top") {
+      player.x = 20.5;
+      player.y = 13.2;
+      player.a = -Math.PI / 2;
+      player.pitch = -8;
+    }
+    if (level.elev) {
+      player.feet = groundAt(player.x, player.y);
+      player.eye = player.feet + 0.52;
+    }
+    cheatGrace = 1.2;
+  };
+
+  ABG.previewRun = function () {
+    const i = ABG.CAMPAIGN.findIndex(function (c) { return c.id === "run"; });
+    jumpPlay(ABG.CAMPAIGN[i]);
+    player.pitch = 0;
+    if (level.ents) {
+      level.ents.forEach(function (e) {
+        if (e.type === "evac") e.wake = 0;
+      });
+    }
+  };
+
+  ABG.previewCheat = function () {
+    jumpPlay(ABG.CHEATED);
+    player.pitch = 0;
+  };
 
   ABG.previewDoor = function () {
     const i = ABG.CAMPAIGN.findIndex(function (c) { return c.id === "doorway"; });

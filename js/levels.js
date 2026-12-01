@@ -374,43 +374,134 @@
     },
     hills: function (w, h) {
       const map = fill(w, h, ".");
+      const elev = new Float32Array(w * h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const n = 0.28
+          + 0.34 * Math.sin(x * 0.31 + 0.4) * Math.cos(y * 0.27)
+          + 0.16 * Math.sin(x * 0.67 + y * 0.21);
+        elev[y * w + x] = Math.max(0.08, Math.min(0.95, n));
+      }
       for (let i = 0; i < w; i++) map[0][i] = map[h - 1][i] = "#";
       for (let i = 0; i < h; i++) map[i][0] = map[i][w - 1] = "#";
-      function house(x, y, dw, dh) {
+      const houses = [];
+      function house(x, y, dw, dh, lit) {
+        let base = 0;
+        let n = 0;
         for (let yy = 0; yy < dh; yy++) for (let xx = 0; xx < dw; xx++) {
           if (!inside(w, h, x + xx, y + yy)) continue;
-          const edge = xx === 0 || yy === 0 || xx === dw - 1 || yy === dh - 1;
-          map[y + yy][x + xx] = edge ? "#" : ".";
+          base += elev[(y + yy) * w + (x + xx)];
+          n++;
         }
-        const dx = x + (dw >> 1);
-        const dy = y + dh - 1;
-        if (inside(w, h, dx, dy)) map[dy][dx] = ".";
+        base = n ? base / n : 0.3;
+        for (let yy = 0; yy < dh; yy++) for (let xx = 0; xx < dw; xx++) {
+          if (!inside(w, h, x + xx, y + yy)) continue;
+          map[y + yy][x + xx] = "#";
+          elev[(y + yy) * w + (x + xx)] = base;
+        }
+        houses.push({ x: x, y: y, w: dw, d: dh, lit: !!lit, door: x + (dw >> 1) });
       }
-      house(6, 24, 6, 5);
-      house(28, 26, 5, 6);
-      house(4, 18, 5, 4);
-      house(30, 14, 6, 5);
-      const gx = (w >> 1) - 1;
-      const gy = 7;
+      house(4, 26, 6, 4, true);
+      house(30, 28, 5, 5, false);
+      house(7, 18, 4, 5, false);
+      house(31, 16, 6, 4, true);
+      house(14, 30, 5, 3, false);
+      const gx = 20;
+      const gy = 9;
+      const R = 10;
       for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
-        const dx = (x - gx) / 7;
-        const dy = (y - gy) / 5.5;
-        if (dx * dx + dy * dy < 1 && map[y][x] === ".") map[y][x] = "g";
+        if (map[y][x] === "#") continue;
+        const dx = (x - gx) / R;
+        const dy = (y - gy) / (R * 0.85);
+        const r = Math.sqrt(dx * dx + dy * dy);
+        if (r < 1) {
+          elev[y * w + x] = Math.max(elev[y * w + x], 4.5 * Math.pow(1 - r, 1.25));
+          map[y][x] = "g";
+        }
       }
-      for (let y = gy - 2; y <= gy + 3; y++) for (let x = gx - 3; x <= gx + 3; x++) {
+      const path = [
+        { x: 20, y: 32, z: 0.35 },
+        { x: 20, y: 26, z: 0.55 },
+        { x: 12, y: 22, z: 1.15 },
+        { x: 28, y: 18, z: 2.05 },
+        { x: 13, y: 14, z: 2.95 },
+        { x: 24, y: 12, z: 3.6 },
+        { x: 20, y: 11, z: 4.15 }
+      ];
+      function stampPath(a, b) {
+        const steps = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) * 2 + 1;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const x = a.x + (b.x - a.x) * t;
+          const y = a.y + (b.y - a.y) * t;
+          const z = a.z + (b.z - a.z) * t;
+          for (let yy = -1; yy <= 1; yy++) for (let xx = -1; xx <= 1; xx++) {
+            const ix = (x + xx) | 0;
+            const iy = (y + yy) | 0;
+            if (!inside(w, h, ix, iy)) continue;
+            if (map[iy][ix] === "#" || map[iy][ix] === "C" || map[iy][ix] === "X") continue;
+            elev[iy * w + ix] = z;
+            if (map[iy][ix] !== "C") map[iy][ix] = "g";
+          }
+        }
+      }
+      for (let i = 0; i < path.length - 1; i++) stampPath(path[i], path[i + 1]);
+      for (let y = gy - 2; y <= gy + 2; y++) for (let x = gx - 2; x <= gx + 3; x++) {
         if (!inside(w, h, x, y)) continue;
-        const edge = x === gx - 3 || x === gx + 3 || y === gy - 2 || y === gy + 3;
+        const edge = x === gx - 2 || x === gx + 3 || y === gy - 2 || y === gy + 2;
         map[y][x] = edge ? "C" : "g";
+        elev[y * w + x] = 4.35;
       }
-      map[gy + 3][gx] = "a";
-      map[gy + 3][gx + 1] = "X";
-      map[gy + 4][gx + 1] = "g";
-      const spawnX = 10.5;
-      const spawnY = h - 6.5;
+      map[gy + 2][gx] = "X";
+      map[gy + 3][gx] = "g";
+      elev[(gy + 2) * w + gx] = 4.35;
+      elev[(gy + 3) * w + gx] = 4.2;
       map.meta = {
-        spawn: { x: spawnX, y: spawnY, a: Math.atan2((gy + 1) - spawnY, (gx + 1) - spawnX), eye: 0.5 },
-        approach: { x: gx + 1, y: gy + 4 },
-        door: { x: gx + 1, y: gy + 3 }
+        spawn: { x: 20.5, y: h - 6.5, a: -Math.PI / 2, eye: 0.85 },
+        approach: { x: gx, y: gy + 3 },
+        door: { x: gx, y: gy + 2 },
+        elev: elev,
+        houses: houses,
+        heightmap: true
+      };
+      return map;
+    },
+    hospital: function (w, h) {
+      const map = fill(w, h, "#");
+      for (let y = 1; y < h - 1; y++) {
+        map[y][3] = map[y][4] = map[y][5] = ".";
+      }
+      for (let y = 4; y < h - 4; y += 5) {
+        map[y][2] = ".";
+        map[y][6] = ".";
+      }
+      map[1][4] = "X";
+      map[2][4] = ".";
+      const dressing = [];
+      for (let y = 8; y < h - 10; y += 7) {
+        dressing.push({ type: "gurney", x: 3.35, y: y + 0.5, alive: true, frame: 0 });
+        dressing.push({ type: "wheelchair", x: 5.65, y: y + 3.5, alive: true, frame: 0 });
+        dressing.push({ type: "sign", x: 2.2, y: y + 0.5, alive: true, frame: 0 });
+      }
+      map.meta = {
+        spawn: { x: 4.5, y: h - 8.5, a: -Math.PI / 2, eye: 0.5 },
+        approach: { x: 4, y: 2 },
+        door: { x: 4, y: 1 },
+        dressing: dressing,
+        runHunt: true
+      };
+      return map;
+    },
+    voidroom: function (w, h) {
+      const map = fill(w, h, "#");
+      for (let y = 2; y <= h - 3; y++) for (let x = 2; x <= w - 3; x++) map[y][x] = ".";
+      map[1][w >> 1] = "X";
+      map[2][w >> 1] = ".";
+      map.meta = {
+        spawn: { x: (w >> 1) + 0.5, y: h - 3.5, a: -Math.PI / 2, eye: 0.5 },
+        approach: { x: w >> 1, y: 2 },
+        door: { x: w >> 1, y: 1 },
+        seal: 45,
+        judge: { x: (w >> 1) + 0.5, y: 4.2 }
       };
       return map;
     },
@@ -824,14 +915,14 @@
       names: ["Birthday", "The Party", "Come In"]
     }),
     run: theme({
-      audio: "alarm", mode: "red", ambient: 0.5, fog: col(70, 8, 12), fogK: 0.075,
-      tint: [1, 0.4, 0.36], flicker: 0.25, lamps: true, lampEvery: 6, lamp: col(255, 60, 50),
-      flash: false, speed: 3.05,
-      wallStyle: "red", floorStyle: "concrete", ceilStyle: "red",
-      wall: col(90, 16, 20), wall2: col(30, 6, 8),
-      floor: col(40, 16, 16), floor2: col(20, 8, 8),
-      ceil: col(28, 6, 8),
-      names: ["Run", "No Stopping", "Red Hall"]
+      audio: "alarm", mode: "red", ambient: 0.62, fog: col(90, 16, 18), fogK: 0.045,
+      tint: [1, 0.42, 0.38], flicker: 1, lamps: true, lampEvery: 4, lamp: col(255, 36, 32),
+      flash: false, speed: 3.85,
+      wallStyle: "tile", floorStyle: "tile", ceilStyle: "tile",
+      wall: col(186, 198, 192), wall2: col(120, 132, 126),
+      floor: col(154, 158, 150), floor2: col(110, 114, 108),
+      ceil: col(214, 218, 210),
+      names: ["Run", "Evacuation", "Red Hall"]
     }),
     sublime: theme({
       audio: "sublime", mode: "bright", ambient: 1.12, fog: col(255, 228, 190), fogK: 0.018,
@@ -845,14 +936,23 @@
       names: ["Sublimity", "Golden Water", "The Still"]
     }),
     motion: theme({
-      audio: "wind", mode: "bright", ambient: 1.08, fog: col(180, 220, 255), fogK: 0.018,
-      haze: 0.7, flash: false, sky: true, hill: true, speed: 2.65,
-      skyHorizon: col(170, 220, 255), skyTop: col(80, 150, 235),
+      audio: "motion", mode: "bright", ambient: 0.95, fog: col(168, 176, 184), fogK: 0.042,
+      haze: 0.35, flash: false, sky: true, hill: true, speed: 2.45,
+      skyHorizon: col(176, 186, 196), skyTop: col(92, 118, 148),
       wallStyle: "toon", floorStyle: "toonGrass", ceilStyle: "tile",
-      wall: col(255, 120, 90), wall2: col(40, 40, 50),
-      floor: col(70, 190, 70), floor2: col(40, 130, 50),
-      ceil: col(180, 220, 255), accent: col(255, 220, 80),
+      wall: col(168, 122, 108), wall2: col(72, 64, 70),
+      floor: col(78, 128, 72), floor2: col(48, 86, 52),
+      ceil: col(180, 190, 198), accent: col(210, 186, 120),
       names: ["Motion", "Glass Hill", "The Castle"]
+    }),
+    cheated: theme({
+      audio: "dark", mode: "dark", ambient: 0.22, fog: col(48, 0, 4), fogK: 0.09,
+      flicker: 0, lamps: false, flash: false, speed: 1.6,
+      wallStyle: "dark", floorStyle: "abyss", ceilStyle: "dark",
+      wall: col(22, 8, 10), wall2: col(8, 2, 4),
+      floor: col(10, 4, 6), floor2: col(4, 1, 2),
+      ceil: col(6, 2, 4),
+      names: ["You Cheated"]
     }),
     court: theme({
       audio: "wind", mode: "fluorescent", ambient: 0.7, fog: col(170, 176, 170), fogK: 0.04,
@@ -952,13 +1052,13 @@
       blurb: "Balloons. Cake. They are glad you came. Leave before the song changes.",
       enemies: [{ type: "partygoer", n: 5 }],
       props: [{ type: "balloon", n: 10 }, { type: "cake", n: 4 }, { type: "streamer", n: 8 }] }),
-    spec({ id: "run", theme: "run", seed: 999, name: "Level !", title: "Run For Your Life", gen: "wide", hunter: true, ammo: 40,
-      blurb: "Red light. Don't stop. The exit is the only rule.",
-      enemies: [{ type: "hunter", n: 1 }] }),
+    spec({ id: "run", theme: "run", seed: 999, name: "Level !", title: "Run For Your Life", gen: "hospital", w: 9, h: 72, ammo: 12,
+      blurb: "A straight hospital hall. The red lights are the evacuation. Do not stop.",
+      enemies: [{ type: "evac", n: 25 }] }),
     spec({ id: "sublime", theme: "sublime", seed: 3738, name: "Level 37", title: "Sublimity", gen: "sublimeopen", w: 45, h: 45, safe: true, heal: true,
       blurb: "Vast still water, tall pillars, and daylight through the glass. Rest. Then go on." }),
     spec({ id: "motion", theme: "motion", seed: 9494, name: "Level 94", title: "Motion", gen: "hills", w: 41, h: 41,
-      blurb: "Cartoon houses on green hills. The castle on the glass hill is the way out.",
+      blurb: "The hills rise under you. The houses are wrong. The castle is up the glass.",
       enemies: [{ type: "faceling", n: 2 }] }),
     spec({ id: "court", theme: "court", seed: 1880, name: "Level 188", title: "Courtyard of Windows", gen: "courtyard", w: 41, h: 41, needKey: true,
       blurb: "You are in the building. The windows face a grass court far below. E at a window to jump.",
@@ -967,6 +1067,13 @@
       blurb: "White stacks. A quiet terminal. One door is labeled, and it means it.",
       enemies: [{ type: "figure", n: 1 }, { type: "duller", n: 1 }] })
   ];
+
+  ABG.CHEATED = spec({
+    id: "cheated", theme: "cheated", seed: 13, name: "You Cheated", title: "YOU CHEATED",
+    gen: "voidroom", w: 11, h: 11,
+    blurb: "The room was not on the list. It does not open.",
+    enemies: []
+  });
 
   ABG.makeDeep = function (seed, depth) {
     const rnd = ABG.lcg((seed | 0) + depth * 101);
@@ -1190,7 +1297,11 @@
         const n = group.type === "hunter" ? 1 : group.n;
         for (let i = 0; i < n; i++) {
           let spot = null;
-          if (group.type === "hunter" && hunterAt) spot = { x: hunterAt.x - 0.5, y: hunterAt.y - 0.5 };
+          if (group.type === "evac") {
+            const col = i % 3;
+            const row = (i / 3) | 0;
+            spot = { x: 3 + col, y: h - 3 - row };
+          } else if (group.type === "hunter" && hunterAt) spot = { x: hunterAt.x - 0.5, y: hunterAt.y - 0.5 };
           else {
             for (let t = 0; t < 30; t++) {
               const s = takeSpot(4);
@@ -1217,9 +1328,29 @@
             atk: 0,
             hurt: 0,
             stagger: 0,
-            wander: null
+            wander: null,
+            wake: group.type === "evac" ? 0.85 : 0
           });
         }
+      });
+    }
+    if (meta && meta.judge && ABG.ENT.shade) {
+      const proto = ABG.ENT.shade;
+      ents.push({
+        type: "shade",
+        x: meta.judge.x,
+        y: meta.judge.y,
+        hp: proto.hp,
+        alive: true,
+        ai: proto.ai,
+        state: "wander",
+        timer: 1,
+        lost: 0,
+        atk: 0,
+        hurt: 0,
+        stagger: 0,
+        wander: null,
+        scale: 1.45
       });
     }
     if (meta && meta.stealer && ABG.ENT.stealer) {
@@ -1291,6 +1422,9 @@
     });
 
     const props = [];
+    if (meta && meta.dressing) {
+      meta.dressing.forEach(function (p) { props.push(p); });
+    }
     (def.props || []).forEach(function (group) {
       for (let i = 0; i < group.n; i++) {
         const s = takeSpot(2);
@@ -1328,6 +1462,11 @@
       stealerAt: (meta && meta.stealer) || null,
       courtyard: !!(meta && meta.courtyard),
       variableFloor: !!(meta && meta.courtyard),
+      heightmap: !!(meta && meta.heightmap),
+      elev: (meta && meta.elev) || null,
+      houses: (meta && meta.houses) || null,
+      runHunt: !!(meta && meta.runHunt),
+      sealLeft: (meta && meta.seal) || 0,
       ents: ents,
       items: items,
       fixtures: fixtures,
@@ -1357,7 +1496,10 @@
           if (!heal) errs.push(label + " no heal");
         }
         if (def.id === "fun" && !hostiles.some(function (e) { return e.type === "partygoer"; })) errs.push("fun without partygoers");
-        if (def.id === "run" && !hostiles.some(function (e) { return e.type === "hunter"; })) errs.push("run without hunter");
+        if (def.id === "run") {
+          const evac = hostiles.filter(function (e) { return e.type === "evac"; });
+          if (evac.length < 25) errs.push("run has " + evac.length + " chasers");
+        }
       } catch (e) {
         errs.push(label + " " + (e && e.message ? e.message : e));
       }

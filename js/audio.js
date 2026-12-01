@@ -6,23 +6,23 @@
   const MELODY = [523.25, 587.33, 659.25, 783.99, 659.25, 587.33, 698.46, 659.25, 523.25, 440, 493.88, 523.25];
 
   const PRESETS = {
-    hum:      { osc: [[55, "sawtooth", 0.03], [82.4, "triangle", 0.02], [120, "sawtooth", 0.01], [240, "sawtooth", 0.006]], noise: 0.018, nf: 420, wet: 0.16, drip: 0, buzz: 1400 },
+    hum:      { osc: [[55, "sawtooth", 0.02], [110, "triangle", 0.008]], noise: 0.02, nf: 420, wet: 0.12, drip: 0, buzz: 1400, song: { notes: [110, 110, 130.8, 98, 110, 146.8, 130.8, 87.3], step: 0.72, wave: "sawtooth", vol: 0.012, bass: true } },
     drip:     { osc: [[48, "sine", 0.03], [72, "triangle", 0.015]], noise: 0.03, nf: 280, wet: 0.22, drip: 2.4 },
     pipe:     { osc: [[42, "sawtooth", 0.035], [63, "sawtooth", 0.02], [97, "triangle", 0.012]], noise: 0.04, nf: 600, wet: 0.38, drip: 1.6, buzz: 180 },
     electric: { osc: [[60, "sawtooth", 0.03], [120, "square", 0.012], [180, "sawtooth", 0.008]], noise: 0.02, nf: 900, wet: 0.2, drip: 0, buzz: 2400 },
-    calm:     { osc: [[196, "sine", 0.02], [246.9, "sine", 0.014], [293.7, "triangle", 0.01]], noise: 0.012, nf: 700, wet: 0.48, drip: 1.8 },
+    calm:     { osc: [[196, "sine", 0.015], [246.9, "sine", 0.01]], noise: 0.01, nf: 700, wet: 0.55, drip: 1.8, song: { notes: [196, 246.9, 293.7, 246.9, 220, 174.6, 196, 164.8], step: 0.62, wave: "sine", vol: 0.02, bass: true } },
     sublime:  { osc: [[220, "sine", 0.018], [277.2, "sine", 0.012], [329.6, "triangle", 0.01]], noise: 0.008, nf: 900, wet: 0.4, drip: 2.6 },
     office:   { osc: [[70, "triangle", 0.02], [140, "sine", 0.01]], noise: 0.016, nf: 500, wet: 0.14, drip: 0, buzz: 900 },
     hotel:    { osc: [[92, "triangle", 0.02], [110, "sine", 0.016], [138, "sine", 0.008]], noise: 0.02, nf: 350, wet: 0.36, drip: 3.2 },
-    dark:     { osc: [[36, "sine", 0.04], [54, "triangle", 0.015]], noise: 0.03, nf: 180, wet: 0.22, drip: 0 },
-    ocean:    { osc: [[40, "sine", 0.03], [60, "sine", 0.02]], noise: 0.05, nf: 240, wet: 0.5, drip: 1.3 },
+    dark:     { osc: [[36, "sine", 0.035], [54, "triangle", 0.012]], noise: 0.028, nf: 180, wet: 0.28, drip: 0, song: { notes: [73, 69, 77.8, 65.4, 82.4, 61.7, 73, 55], step: 0.95, wave: "triangle", vol: 0.016, bass: true } },
+    ocean:    { osc: [[40, "sine", 0.028], [60, "sine", 0.016]], noise: 0.055, nf: 220, wet: 0.55, drip: 1.3, song: { notes: [49, 55, 41.2, 61.7, 49, 36.7, 43.7, 55], step: 1.15, wave: "sine", vol: 0.018, bass: true } },
     cave:     { osc: [[46, "sine", 0.03], [69, "triangle", 0.012]], noise: 0.025, nf: 300, wet: 0.5, drip: 1.1 },
     night:    { osc: [[52, "sine", 0.02], [78, "triangle", 0.012]], noise: 0.035, nf: 500, wet: 0.2, drip: 0 },
     city:     { osc: [[58, "sawtooth", 0.015], [87, "triangle", 0.012]], noise: 0.04, nf: 320, wet: 0.28, drip: 2.8 },
     party:    { osc: [], noise: 0.01, nf: 1200, wet: 0.18, drip: 0, party: true },
-    alarm:    { osc: [[46, "sawtooth", 0.04], [92, "square", 0.012]], noise: 0.02, nf: 400, wet: 0.16, drip: 0 },
-    motion:   { osc: [[64, "sawtooth", 0.02], [96, "triangle", 0.015]], noise: 0.03, nf: 700, wet: 0.25, drip: 0 },
-    wind:     { osc: [[90, "sine", 0.015], [140, "triangle", 0.01]], noise: 0.04, nf: 800, wet: 0.3, drip: 0 },
+    alarm:    { osc: [[46, "sawtooth", 0.03], [92, "square", 0.01]], noise: 0.02, nf: 400, wet: 0.1, drip: 0, song: { notes: [440, 440, 349.2, 349.2, 523.3, 523.3, 349.2, 293.7], step: 0.13, wave: "square", vol: 0.02, siren: true } },
+    motion:   { osc: [[196, "triangle", 0.01]], noise: 0.02, nf: 900, wet: 0.2, drip: 0, song: { notes: [523.3, 494, 587.3, 440, 659.3, 415.3, 392, 466.2], step: 0.36, wave: "square", vol: 0.014 } },
+    wind:     { osc: [[90, "sine", 0.012], [140, "triangle", 0.008]], noise: 0.045, nf: 700, wet: 0.32, drip: 0, song: { notes: [220, 196, 246.9, 174.6, 220, 164.8], step: 1.35, wave: "sine", vol: 0.012 } },
     end:      { osc: [[174, "sine", 0.016], [220, "sine", 0.01], [261, "triangle", 0.008]], noise: 0.01, nf: 600, wet: 0.42, drip: 4.5 }
   };
 
@@ -38,7 +38,9 @@
     nextNote: 0,
     note: 0,
     nextDrip: 0,
-    heartNext: 0
+    heartNext: 0,
+    musicVol: 0.7,
+    muted: false
   };
   ABG.audio = audio;
 
@@ -56,6 +58,9 @@
         audio.master = audio.ctx.createGain();
         audio.master.gain.value = 0.42;
         audio.master.connect(audio.ctx.destination);
+        audio.music = audio.ctx.createGain();
+        audio.music.gain.value = audio.musicVol == null ? 0.7 : audio.musicVol;
+        audio.music.connect(audio.master);
         audio.delay = audio.ctx.createDelay(1.0);
         audio.delay.delayTime.value = 0.37;
         const fb = audio.ctx.createGain();
@@ -168,7 +173,7 @@
     const gain = ctx().createGain();
     gain.gain.setValueAtTime(0, t);
     gain.gain.linearRampToValueAtTime(1, t + 0.8);
-    gain.connect(audio.master);
+    gain.connect(audio.music || audio.master);
     const send = ctx().createGain();
     send.gain.value = preset.wet || 0;
     gain.connect(send);
@@ -266,6 +271,20 @@
     const preset = audio.bed.preset;
     if (preset.party && t > audio.nextNote) {
       audio.nextNote = t + partyNote();
+    }
+    const generic = { notes: [98, 87.3, 110, 82.4, 98, 73.4, 92.5, 77.8], step: 0.84, wave: "triangle", vol: 0.013, bass: true };
+    if (!preset.party && t > audio.nextNote) {
+      const song = preset.song || generic;
+      const note = song.notes[audio.note % song.notes.length];
+      audio.note++;
+      const dest = audio.music || audio.master;
+      const vol = (song.vol || 0.02) * (audio.muted ? 0 : 1);
+      if (vol > 0) {
+        tone(note, song.step * 0.85, vol, song.wave || "sine", dest);
+        if (song.bass) tone(note / 2, song.step, vol * 0.6, "sine", dest);
+        if (song.siren) tone(note * 1.5, 0.08, vol * 0.5, "sawtooth", dest);
+      }
+      audio.nextNote = t + song.step * (0.92 + Math.random() * 0.12);
     }
     if (preset.drip && t > audio.nextDrip) {
       audio.nextDrip = t + preset.drip * (0.6 + Math.random());
@@ -459,4 +478,37 @@
   audio.die = function () {
     tone(196, 0.5, 0.06, "sine", null, 55);
   };
+  audio.applyMusic = function () {
+    const v = audio.muted ? 0 : audio.musicVol;
+    if (audio.music) audio.music.gain.value = v;
+    try {
+      localStorage.setItem("abg-music", String(audio.musicVol));
+      localStorage.setItem("abg-mute", audio.muted ? "1" : "0");
+    } catch (e) { /* private mode */ }
+  };
+  try {
+    const saved = localStorage.getItem("abg-music");
+    if (saved != null) audio.musicVol = Math.max(0, Math.min(1, Number(saved)));
+    audio.muted = localStorage.getItem("abg-mute") === "1";
+  } catch (e) { /* ignore */ }
+  const vol = document.getElementById("music-vol");
+  const mute = document.getElementById("btn-mute");
+  if (vol) {
+    vol.value = String(Math.round(audio.musicVol * 100));
+    vol.addEventListener("input", function () {
+      audio.musicVol = Number(vol.value) / 100;
+      audio.muted = audio.musicVol <= 0;
+      audio.applyMusic();
+      if (mute) mute.textContent = audio.muted ? "Music off" : "Mute music";
+    });
+  }
+  if (mute) {
+    mute.textContent = audio.muted ? "Music off" : "Mute music";
+    mute.addEventListener("click", function (event) {
+      event.stopPropagation();
+      audio.muted = !audio.muted;
+      mute.textContent = audio.muted ? "Music off" : "Mute music";
+      audio.applyMusic();
+    });
+  }
 })();
