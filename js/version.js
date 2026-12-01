@@ -1,6 +1,24 @@
 /* Keep this string identical to VERSION in sw.js */
-window.ABG_VERSION = "13";
+window.ABG_VERSION = "16";
 window.ABG_CHANGELOG = [
+  {
+    version: "16",
+    notes: [
+      "The Skin-Stealer is bright enough to read from the hall. The face, the grin, and both hands stay lit, and the dark only thins out below the chest."
+    ]
+  },
+  {
+    version: "15",
+    notes: [
+      "The Skin-Stealer is the doorway photograph, reduced to pixels: pale face, stretched grin, pinprick eyes, stringy hair, and both hands on the frame. In The Doorway it stands in the black door. Elsewhere the dark lower body fades out."
+    ]
+  },
+  {
+    version: "14",
+    notes: [
+      "A drawn rebuild of the Skin-Stealer. Replaced: it did not match the photograph."
+    ]
+  },
   {
     version: "13",
     notes: [

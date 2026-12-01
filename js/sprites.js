@@ -1255,25 +1255,39 @@
     radio: { sprite: "radio", scale: 0.4 }
   };
 
-  /* Replace the drawn stealer with the photograph once the embedded PNGs decode. */
-  if (window.ABG_STEALER_PNG && window.ABG_STEALER_PNG.length) {
+  /* Photo-derived pixel frames. The doorway set keeps the black door. The other set is the cutout. */
+  (function () {
+    const sets = [
+      [window.ABG_STEALER_PNG, "stealer"],
+      [window.ABG_STEALER_DOOR, "stealerDoor"]
+    ].filter(function (pair) { return pair[0] && pair[0].length; });
+    if (!sets.length) return;
     ABG.stealerReady = false;
-    let left = window.ABG_STEALER_PNG.length;
-    window.ABG_STEALER_PNG.forEach(function (b64, i) {
-      const img = new Image();
-      img.onload = function () {
-        const c = document.createElement("canvas");
-        c.width = img.width;
-        c.height = img.height;
-        const g = c.getContext("2d");
-        g.drawImage(img, 0, 0);
-        g.imageSmoothingEnabled = false;
-        ABG.sprites.stealer[i] = { w: c.width, h: c.height, data: g.getImageData(0, 0, c.width, c.height).data, pixel: true };
-        left -= 1;
-        if (left <= 0) ABG.stealerReady = true;
-      };
-      img.onerror = function () { left -= 1; if (left <= 0) ABG.stealerReady = true; };
-      img.src = "data:image/png;base64," + b64;
+    let left = 0;
+    sets.forEach(function (pair) { left += pair[0].length; });
+    sets.forEach(function (pair) {
+      const list = pair[0];
+      const key = pair[1];
+      ABG.sprites[key] = ABG.sprites.stealer.slice();
+      list.forEach(function (b64, i) {
+        const img = new Image();
+        function done() {
+          left -= 1;
+          if (left <= 0) ABG.stealerReady = true;
+        }
+        img.onload = function () {
+          const c = document.createElement("canvas");
+          c.width = img.width;
+          c.height = img.height;
+          const g = c.getContext("2d");
+          g.imageSmoothingEnabled = false;
+          g.drawImage(img, 0, 0);
+          ABG.sprites[key][i] = { w: c.width, h: c.height, data: g.getImageData(0, 0, c.width, c.height).data, pixel: true };
+          done();
+        };
+        img.onerror = done;
+        img.src = "data:image/png;base64," + b64;
+      });
     });
-  }
+  })();
 })();

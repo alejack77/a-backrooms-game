@@ -549,7 +549,7 @@
         spawn: { x: x + 0.5, y: h - 5.6, a: -Math.PI / 2, eye: 0.5 },
         approach: { x: x, y: h - 3 },
         door: { x: x, y: h - 2 },
-        stealer: { x: x + 0.5, y: 2.28, scale: 0.96 },
+        stealer: { x: x + 0.5, y: 2.18, scale: 1.0 },
         doorway: true
       };
       return map;

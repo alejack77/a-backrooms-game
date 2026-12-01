@@ -1972,7 +1972,7 @@
         x: e.x + (e.twitchX || 0),
         y: e.y + (e.twitchY || 0),
         z: (e.x - player.x) * (e.x - player.x) + (e.y - player.y) * (e.y - player.y),
-        sprite: proto.sprite,
+        sprite: e.type === "stealer" && level.themeId === "doorway" ? "stealerDoor" : proto.sprite,
         scale: e.scale || proto.scale,
         hover: (proto.hover || 0) + (proto.cling === "wall" ? cling * 0.35 : cling * 0.85),
         flip: proto.cling === "ceiling" && cling > 0.62,
@@ -1993,6 +1993,7 @@
         alive: e.alive,
         glow: !!proto.glow,
         pinEyes: e.type === "stealer",
+        floorLight: e.type === "stealer",
         blur: !!e.scuttle,
         moving: !e.frozen
       });
@@ -2213,6 +2214,11 @@
             b = b * 0.35 + 120;
           }
           const lit = s.nien ? Math.max(0.85, lightAt(ty, x, 0)) : lightAt(ty, x, 0);
+          if (s.floorLight) {
+            const L = lit > 0.72 ? lit : 0.72;
+            put(y * W + x, r * L, g * L, b * L);
+            continue;
+          }
           if (s.alive && !s.nien && !s.glow && lit < 0.32 && srcSum < 400) {
             r *= 0.12;
             g *= 0.12;
