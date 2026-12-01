@@ -1,6 +1,20 @@
 /* Keep this string identical to VERSION in sw.js */
-window.ABG_VERSION = "18";
+window.ABG_VERSION = "20";
 window.ABG_CHANGELOG = [
+  {
+    version: "20",
+    notes: [
+      "Motion's houses have steep red roofs, white trim, and dark windows. One of them has fallen over. The glass hill reads as a tall mound, with the castle on top.",
+      "The things in the halls are painted cutouts now. The Smiler is the same."
+    ]
+  },
+  {
+    version: "19",
+    notes: [
+      "You Cheated is a pink room with one doorway into the dark. Stay, or walk in. It brings you back.",
+      "The glass hill on Motion is a tall mound. The path switches back up to the castle."
+    ]
+  },
   {
     version: "18",
     notes: [

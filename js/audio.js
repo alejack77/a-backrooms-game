@@ -15,6 +15,7 @@
     office:   { osc: [[70, "triangle", 0.02], [140, "sine", 0.01]], noise: 0.016, nf: 500, wet: 0.14, drip: 0, buzz: 900 },
     hotel:    { osc: [[92, "triangle", 0.02], [110, "sine", 0.016], [138, "sine", 0.008]], noise: 0.02, nf: 350, wet: 0.36, drip: 3.2 },
     dark:     { osc: [[36, "sine", 0.035], [54, "triangle", 0.012]], noise: 0.028, nf: 180, wet: 0.28, drip: 0, song: { notes: [73, 69, 77.8, 65.4, 82.4, 61.7, 73, 55], step: 0.95, wave: "triangle", vol: 0.016, bass: true } },
+    hush:     { osc: [[46, "sine", 0.012], [52, "sine", 0.006]], noise: 0.004, nf: 140, wet: 0.45, drip: 0 },
     ocean:    { osc: [[40, "sine", 0.028], [60, "sine", 0.016]], noise: 0.055, nf: 220, wet: 0.55, drip: 1.3, song: { notes: [49, 55, 41.2, 61.7, 49, 36.7, 43.7, 55], step: 1.15, wave: "sine", vol: 0.018, bass: true } },
     cave:     { osc: [[46, "sine", 0.03], [69, "triangle", 0.012]], noise: 0.025, nf: 300, wet: 0.5, drip: 1.1 },
     night:    { osc: [[52, "sine", 0.02], [78, "triangle", 0.012]], noise: 0.035, nf: 500, wet: 0.2, drip: 0 },
@@ -474,6 +475,10 @@
     audio.voice("whisper");
     tone(180, 0.25, 0.02, "sine", audio.delay, 90);
     tone(240, 0.3, 0.015, "sine", audio.delay);
+  };
+  audio.darkMurmur = function () {
+    if (!ctx() || audio.muted) return;
+    tone(70 + Math.random() * 30, 0.35, 0.008, "sine", audio.delay, 40);
   };
   audio.die = function () {
     tone(196, 0.5, 0.06, "sine", null, 55);

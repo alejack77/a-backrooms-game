@@ -1483,7 +1483,6 @@
     watchX = player.x;
     watchY = player.y;
     ABG.audio.start("dark");
-    toast("YOU CHEATED");
   }
 
   function watchCheat(dt) {
@@ -1519,6 +1518,33 @@
     if (level.sealLeft > 0) level.sealLeft = Math.max(0, level.sealLeft - dt);
     watchCheat(dt);
     if (level.runHunt) ABG.audio.heart(true, true);
+    if (level.pinkRoom) {
+      level.dreadT = (level.dreadT || 0) + dt;
+      const door = level.darkDoor;
+      const here = cell(player.x, player.y);
+      const distDoor = door ? Math.hypot(player.x - door.x, player.y - door.y) : 4;
+      const near = here === "v" ? 1 : Math.max(0, 1 - distDoor / 3.2);
+      const stay = Math.min(1, (level.dreadT || 0) / 36);
+      level.anxiety = Math.max(near, stay * 0.65);
+      if (here === "v") {
+        level.voidWalk = (level.voidWalk || 0) + (level.theme.speed || 1.7) * dt * (player.moving ? 1 : 0);
+        if (level.voidWalk > 34 && level.pinkReturn) {
+          player.x = level.pinkReturn.x;
+          player.y = level.pinkReturn.y;
+          player.a = level.pinkReturn.a;
+          level.voidWalk = 0;
+          cheatGrace = 0.6;
+          watchX = player.x;
+          watchY = player.y;
+        }
+      }
+      if (level.anxiety > 0.22) ABG.audio.heart(true, level.anxiety > 0.72);
+      level.darkTick = (level.darkTick || 6) - dt;
+      if (level.darkTick <= 0) {
+        level.darkTick = 8 + Math.random() * 9;
+        ABG.audio.darkMurmur();
+      }
+    }
     if ((usePulse || edge.KeyU) && !readerOpen) useSelected();
     let forward = 0;
     let strafe = 0;
@@ -1779,7 +1805,7 @@
       return;
     }
     const fog = level.theme.fog;
-    const fk = Math.min(0.93, dist * level.theme.fogK);
+    const fk = Math.min(0.93, dist * level.theme.fogK * (arguments.length > 7 && arguments[7] != null ? arguments[7] : 1));
     const L = light < 0 ? 0 : light > 1.7 ? 1.7 : light;
     const tint = look.tint;
     put(
@@ -1790,113 +1816,188 @@
     );
   }
 
-  function houseAt(mx, my) {
+  function houseQuery(wx, wy) {
     const hs = level.houses;
     if (!hs) return null;
     for (let i = 0; i < hs.length; i++) {
-      const house = hs[i];
-      if (mx >= house.x && mx < house.x + house.w && my >= house.y && my < house.y + house.d) return house;
+      const h = hs[i];
+      const u = wx - (h.x + h.w * 0.5);
+      const v = wy - (h.y + h.d * 0.5);
+      const hw = h.w * 0.5;
+      const hd = h.d * 0.5;
+      const over = 0.28;
+      if (Math.abs(u) > hw + over || Math.abs(v) > hd + over) continue;
+      let across = u * Math.cos(h.yaw || 0) + v * Math.sin(h.yaw || 0);
+      if (h.tumble) across -= hw * 0.72;
+      if (h.lean) across += v * h.lean;
+      const half = Math.max(0.4, hw);
+      const slope = 1 - Math.min(1, Math.abs(across) / half);
+      const eaveZ = h.base + (h.tumble ? 0.35 : h.eave * 0.42);
+      const roofZ = h.base + (h.tumble ? 0.45 : h.eave) + h.peak * slope;
+      const inWall = Math.abs(u) <= hw && Math.abs(v) <= hd;
+      return { house: h, roofZ: roofZ, eaveZ: eaveZ, inWall: inWall, u: u, v: v, hw: hw, hd: hd, slope: slope };
     }
     return null;
   }
 
   function renderTerrain(dirX, dirY, planeX, planeY, horizon) {
-    const fog = level.theme.fog;
-    const skyH = level.theme.skyHorizon || fog;
-    const skyT = level.theme.skyTop || [90, 110, 140];
+    const skyH = level.theme.skyHorizon || [186, 214, 236];
+    const skyT = level.theme.skyTop || [78, 156, 224];
     const eye = player.eye;
+    function syOf(z, dist) {
+      return horizon + (H * (eye - z)) / dist;
+    }
+    function paint(x, y0, y1, rgb, dist, fogMul, rim) {
+      if (y0 > y1) {
+        const t = y0;
+        y0 = y1;
+        y1 = t;
+      }
+      y0 = y0 < 0 ? 0 : y0 | 0;
+      y1 = y1 > H ? H : y1 | 0;
+      if (y0 >= y1) return;
+      const light = lightAt(dist, x, 0);
+      for (let y = y0; y < y1; y++) {
+        let r = rgb[0];
+        let g = rgb[1];
+        let b = rgb[2];
+        if (rim && y < y0 + 2) {
+          r *= 0.45; g *= 0.5; b *= 0.55;
+        }
+        shade(y * W + x, r, g, b, dist, light, 0, fogMul);
+      }
+    }
     for (let x = 0; x < W; x++) {
       zbuf[x] = 36;
       const cam = (2 * x) / W - 1;
       const rx = dirX + planeX * cam;
       const ry = dirY + planeY * cam;
       for (let y = 0; y < H; y++) {
-        const u = ABG.clamp((horizon - y) / (H * 0.9), 0, 1);
-        if (u > 0) {
-          put(y * W + x,
-            skyH[0] + (skyT[0] - skyH[0]) * u,
-            skyH[1] + (skyT[1] - skyH[1]) * u,
-            skyH[2] + (skyT[2] - skyH[2]) * u);
+        const u = ABG.clamp((horizon - y) / (H * 0.85), 0, 1);
+        let r = skyH[0] + (skyT[0] - skyH[0]) * u;
+        let g = skyH[1] + (skyT[1] - skyH[1]) * u;
+        let b = skyH[2] + (skyT[2] - skyH[2]) * u;
+        const cloud = Math.sin(x * 0.045 + y * 0.02) * Math.sin(x * 0.012 - y * 0.03 + 1.7);
+        if (u > 0.2 && cloud > 0.25) {
+          const k = Math.min(1, (cloud - 0.25) * 1.6);
+          r = r * (1 - k) + 245 * k;
+          g = g * (1 - k) + 248 * k;
+          b = b * (1 - k) + 252 * k;
         }
+        put(y * W + x, r, g, b);
       }
       let prev = H;
-      let dist = 0.2;
-      while (dist < 34) {
-        const step = dist < 5 ? 0.07 : dist < 12 ? 0.14 : 0.28;
+      let onHouse = null;
+      let dist = 0.18;
+      while (dist < 38) {
+        const step = dist < 6 ? 0.06 : dist < 14 ? 0.12 : 0.22;
         const wx = player.x + rx * dist;
         const wy = player.y + ry * dist;
         const mx = wx | 0;
         const my = wy | 0;
         const ch = cell(mx, my);
         const gnd = groundAt(wx, wy);
-        let sy = horizon + (H * (eye - gnd)) / dist;
-        const yTopF = Math.max(0, Math.min(H, sy | 0));
-        const yBotF = Math.max(0, Math.min(H, prev | 0));
-        if (yTopF < yBotF && WALK[ch]) {
-          let rgb;
-          if (ch === "g") {
-            const sheen = 0.35 + 0.4 * (0.5 + 0.5 * Math.sin(wx * 1.4 + wy * 0.8 + time * 0.5));
-            rgb = [90 + sheen * 120, 150 + sheen * 70, 170 + sheen * 60];
-          } else {
-            const n = ((mx * 3 + my * 5) & 7) - 3;
-            rgb = [58 + gnd * 20 + n, 112 + gnd * 28, 58 + n];
-          }
-          const light = lightAt(dist, x, 0);
-          for (let y = yTopF; y < yBotF; y++) shade(y * W + x, rgb[0], rgb[1], rgb[2], dist, light, 0);
-        }
-        if (sy < prev) prev = sy;
-        if (!WALK[ch]) {
-          const house = houseAt(mx, my);
-          let top = gnd + 1.2;
-          if (house) {
-            const u = (wx - (house.x + house.w * 0.5)) / (house.w * 0.5);
-            top = gnd + 1.15 + 0.95 * (1 - Math.min(1, Math.abs(u)));
-          } else if (ch === "C") top = gnd + 2.7 + ((mx + my) % 3 === 0 ? 0.4 : 0);
-          else if (ch === "X") top = gnd + 1.6;
-          const yTop = horizon + (H * (eye - top)) / dist;
-          const yBase = horizon + (H * (eye - gnd)) / dist;
-          const y0 = yTop < 0 ? 0 : yTop | 0;
-          const y1 = yBase > H ? H : yBase | 0;
-          const span = Math.max(1, yBase - yTop);
-          const light = lightAt(dist, x, 0);
-          let wallX = Math.abs(rx) > Math.abs(ry) ? wy : wx;
-          wallX -= Math.floor(wallX);
-          let texX = (wallX * 32) | 0;
-          if (texX < 0) texX = 0;
-          if (texX > 31) texX = 31;
-          const tex = ch === "X" && level.tex.door ? level.tex.door : ch === "C" && level.tex.castle ? level.tex.castle : level.tex.wall;
-          for (let y = y0; y < y1; y++) {
-            const frac = (y - yTop) / span;
-            const z = eye - ((y + 0.5) - horizon) * dist / H;
-            let r;
-            let g;
-            let b;
-            const roof = house && z > gnd + 1.15;
-            if (roof) {
-              r = 92; g = 64; b = 60;
-            } else if (house && frac > 0.28 && frac < 0.62 && texX > 8 && texX < 24) {
-              if (house.lit && texX > 14 && texX < 20) {
-                r = 220; g = 176; b = 90;
-              } else {
-                r = 28; g = 34; b = 42;
+        const hs = houseQuery(wx, wy);
+        if (hs) {
+          const roofSy = syOf(hs.roofZ, dist);
+          if (onHouse !== hs.house) {
+            onHouse = hs.house;
+            if (hs.inWall) {
+              const yTop = syOf(hs.roofZ, dist);
+              const yBase = syOf(gnd, dist);
+              const span = Math.max(1, yBase - yTop);
+              const y0 = yTop < 0 ? 0 : yTop | 0;
+              const y1 = yBase > H ? H : yBase | 0;
+              const along = hs.v;
+              for (let y = y0; y < y1; y++) {
+                const frac = (y - yTop) / span;
+                let r = 236;
+                let g = 226;
+                let b = 198;
+                const band = frac < 0.08 || (frac > 0.46 && frac < 0.54) || frac > 0.9;
+                const edge = Math.abs(along) > hs.hd - 0.18;
+                if (band || edge) {
+                  r = 248; g = 244; b = 236;
+                }
+                const row = frac < 0.5 ? frac : frac - 0.08;
+                const win = (frac > 0.16 && frac < 0.42) || (frac > 0.58 && frac < 0.84);
+                const bay = ((along / hs.hd + 1) * 1.5);
+                const fu = bay - Math.floor(bay);
+                if (win && fu > 0.22 && fu < 0.78 && !hs.house.tumble) {
+                  const mull = fu > 0.46 && fu < 0.54;
+                  const mullY = (row > 0.26 && row < 0.32) || (frac > 0.68 && frac < 0.74);
+                  if (mull || mullY) { r = 248; g = 244; b = 236; }
+                  else { r = 16; g = 14; b = 18; }
+                }
+                if (frac > 0.92) { r = 168; g = 78; b = 58; }
+                shade(y * W + x, r, g, b, dist, lightAt(dist, x, 0), 0, 0.2);
               }
-            } else if (house && house.door === mx && my === house.y + house.d - 1 && texX > 10 && texX < 22 && frac > 0.35) {
-              r = 46; g = 34; b = 32;
-            } else if (house) {
-              r = 156; g = 124; b = 112;
-            } else {
-              let texY = (frac * 32) | 0;
-              if (texY > 31) texY = 31;
-              const c = sample(tex, texX, texY);
-              r = c[0] * 0.55 + 70;
-              g = c[1] * 0.55 + 64;
-              b = c[2] * 0.55 + 60;
             }
-            shade(y * W + x, r, g, b, dist, light, 0);
+            zbuf[x] = Math.min(zbuf[x], dist);
+            prev = roofSy;
+          } else {
+            const shingle = (Math.floor(Math.abs(hs.u) * 7) % 2) ? [176, 86, 62] : [148, 64, 48];
+            const fascia = hs.slope < 0.12 ? [248, 244, 236] : shingle;
+            paint(x, prev, roofSy, fascia, dist, 0.2, false);
+            if (roofSy < prev) prev = roofSy;
           }
+          dist += step * 0.85;
+          continue;
+        }
+        onHouse = null;
+        if (!WALK[ch]) {
+          let top = gnd + 1.35;
+          let fogMul = 0.35;
+          let rgb = [120, 116, 128];
+          if (ch === "C") {
+            top = gnd + 4.4 + ((mx + my) % 2 === 0 ? 0.7 : 0);
+            rgb = [54, 60, 78];
+            fogMul = 0.08;
+          } else if (ch === "X") {
+            top = gnd + 3.2;
+            rgb = [70, 64, 60];
+            fogMul = 0.08;
+          }
+          const yTop = syOf(top, dist);
+          const yBase = syOf(gnd, dist);
+          paint(x, yTop, yBase, rgb, dist, fogMul, ch === "C");
           zbuf[x] = dist;
           break;
         }
+        const sy = syOf(gnd, dist);
+        const y0 = sy | 0;
+        const y1 = prev | 0;
+        if (y0 < y1) {
+          let rgb;
+          let fogMul = 1;
+          let rim = false;
+          const pi = my * level.w + mx;
+          const onPath = level.paths && level.paths[pi];
+          if (ch === "g") {
+            const sx = groundAt(wx + 0.2, wy) - groundAt(wx - 0.2, wy);
+            const syh = groundAt(wx, wy + 0.2) - groundAt(wx, wy - 0.2);
+            const face = Math.round((sx * 3.5 + syh * 2.2) * 2) / 2;
+            const spec = Math.pow(Math.max(0, 0.55 - Math.abs(sx * rx + syh * ry)), 4);
+            const edge = Math.abs(sx) + Math.abs(syh) > 0.85 ? 0.55 : 1;
+            rgb = [
+              (150 + face * 28 + spec * 100) * edge,
+              (198 + face * 16 + spec * 40) * edge,
+              (214 + spec * 30) * edge
+            ];
+            if (onPath) rgb = [186, 206, 214];
+            fogMul = 0.12;
+            rim = true;
+          } else if (onPath) {
+            rgb = [196, 168, 112];
+            fogMul = 0.45;
+          } else {
+            const stripe = Math.sin(wx * 0.45 + wy * 2.4) > 0.15;
+            rgb = stripe ? [86, 168, 72] : [62, 132, 54];
+            fogMul = 0.55;
+          }
+          paint(x, y0, y1, rgb, dist, fogMul, rim && ch === "g");
+        }
+        if (sy < prev) prev = sy;
         dist += step;
       }
     }
@@ -1909,7 +2010,7 @@
     const fov = 0.66;
     const planeX = -dirY * fov;
     const planeY = dirX * fov;
-    const horizon = H / 2 - player.pitch + Math.sin(player.bobPhase) * 2.4 * player.bobAmp + (level.ocean ? Math.sin((player.swim || 0) * 1.5) * 8 : 0);
+    let horizon = H / 2 - player.pitch + Math.sin(player.bobPhase) * 2.4 * player.bobAmp + (level.ocean ? Math.sin((player.swim || 0) * 1.5) * 8 : 0);
     let flick = 1;
     if (th.flicker) {
       const gt = time % 12;
@@ -1931,8 +2032,11 @@
       tint = [1, 0.22 * pulse, 0.16 * pulse];
       shake = Math.max(shake, 0.42);
     }
-    if (level.id === "cheated") {
-      tint = [1, 0.35, 0.32];
+    if (level.pinkRoom) {
+      const sway = Math.sin(time * 0.33) * (0.4 + (level.anxiety || 0) * 3.2);
+      horizon += sway;
+      flick *= 0.9 + 0.1 * Math.sin(time * 2.2);
+      if (Math.sin(time * 0.7) > 0.92) flick *= 0.82;
     }
     look = { tint: tint, ambient: th.ambient * flick * (level.lights === false ? 0.12 : 1), flick: flick };
     const fog = th.fog;
@@ -2060,6 +2164,10 @@
         } else if (isFloor && ch === "h") {
           rgb = [rgb[0] * 0.45 + 150, rgb[1] * 0.45 + 130, rgb[2] * 0.35 + 70];
         }
+        if (level.pinkRoom) {
+          if (ch === "v") rgb = [1, 0, 2];
+          else rgb = isFloor ? [236, 164, 186] : [246, 198, 212];
+        }
         if (level.lighthouse) {
           const ldx = wx - level.lighthouse.x;
           const ldy = wy - level.lighthouse.y;
@@ -2073,7 +2181,8 @@
           rgb = [rgb[0] + add, rgb[1] + add * 0.92, rgb[2] + add * 0.45];
         }
         const pixDist = level.variableFloor ? Math.max(0.2, (H * Math.max(0.12, player.eye - floorZ(ch))) / p) : rowDist;
-        shade(y * W + x, rgb[0], rgb[1], rgb[2], pixDist, lightAt(pixDist, x, lamp), lamp);
+        if (level.pinkRoom && ch === "v") put(y * W + x, 0, 0, 0);
+        else shade(y * W + x, rgb[0], rgb[1], rgb[2], pixDist, lightAt(pixDist, x, lamp), lamp);
       }
     }
 
@@ -2191,6 +2300,11 @@
         if (texY > 31) texY = 31;
         let c = sample(tex, texX, texY);
         if (level.ocean && hit === "C" && texY < 3) c = [255, 244, 180];
+        if (level.pinkRoom && hit !== "P") {
+          put(y * W + x, 0, 0, 0);
+          continue;
+        }
+        if (level.pinkRoom) c = [242, 174, 196];
         shade(y * W + x, c[0] * dk, c[1] * dk, c[2] * dk, perp, light, 0);
       }
       if (win && win.dist < perp - 0.05) {
@@ -2231,7 +2345,8 @@
         z: (e.x - player.x) * (e.x - player.x) + (e.y - player.y) * (e.y - player.y),
         sprite: e.type === "stealer" && level.themeId === "doorway" ? "stealerDoor" : proto.sprite,
         scale: e.scale || proto.scale,
-        hover: (proto.hover || 0) + (proto.cling === "wall" ? cling * 0.35 : cling * 0.85),
+        hover: (proto.hover || 0) + (proto.cling === "wall" ? cling * 0.35 : cling * 0.85) + ((ABG.sprites[e.type === "stealer" && level.themeId === "doorway" ? "stealerDoor" : proto.sprite] || [])[0] && (ABG.sprites[e.type === "stealer" && level.themeId === "doorway" ? "stealerDoor" : proto.sprite] || [])[0].painted ? Math.sin(time * 4 + e.x * 3) * 0.02 : 0),
+        skew: (ABG.sprites[proto.sprite] && ABG.sprites[proto.sprite][0] && ABG.sprites[proto.sprite][0].painted) ? (0.06 + (e.burst > 0 ? 0.1 : 0)) : 0,
         flip: proto.cling === "ceiling" && cling > 0.62,
         tint: proto.tint,
         frame: (function () {
@@ -2288,7 +2403,7 @@
         y: p.y,
         z: (p.x - player.x) * (p.x - player.x) + (p.y - player.y) * (p.y - player.y),
         sprite: spec.sprite,
-        scale: spec.scale,
+        scale: p.scale || spec.scale,
         bob: Math.sin(time * 2 + p.x) * (spec.bob || 0),
         frame: (p.frame || 0) + ((time * 3) | 0)
       });
@@ -2384,7 +2499,8 @@
       const lh = H / ty;
       const height = lh * s.scale;
       const sw = height * (spr.w / spr.h);
-      const bottom = horizon + lh * 0.5 - (s.bob || 0) * lh;
+      const gz = level.elev ? groundAt(s.x, s.y) : (player.eye - 0.5);
+      const bottom = horizon + lh * (player.eye - gz) - (s.bob || 0) * lh;
       const top = bottom - height - (s.hover || 0) * lh;
       const left = screenX - sw / 2;
       if (s.alive && screenX > W * 0.46 && screenX < W * 0.54 && ty < 14) aimed = true;
@@ -2394,13 +2510,22 @@
       const y1 = bottom > H ? H : bottom | 0;
       for (let x = x0; x < x1; x++) {
         if (ty >= zbuf[x]) continue;
-        const uf = (x - left) * spr.w / sw;
+        let uf = (x - left) * spr.w / sw;
+        if (spr.painted) {
+          uf += Math.sin(time * 2.2 + x * 0.01) * (s.skew || 0.05) * 5;
+          if ((((time * 8) | 0) + ((s.x * 9) | 0)) % 14 === 0) uf += 0.8;
+        }
         if (uf < 0 || uf >= spr.w) continue;
         const smooth = !spr.pixel && spr.w >= 96;
         if (spr.pixel) pixelBlit = true;
         for (let y = y0; y < y1; y++) {
           let vf = (y - top) * spr.h / height;
           if (s.flip) vf = spr.h - 1 - vf;
+          if (spr.painted) {
+            vf += Math.sin(time * 13 + (s.x || 0) * 4) * 0.35;
+            if (vf < 0) vf = 0;
+            if (vf >= spr.h) vf = spr.h - 0.001;
+          }
           if (vf < 0 || vf >= spr.h) continue;
           let r, g, b, a;
           if (smooth) {
@@ -2740,16 +2865,13 @@
       }
     }
     if (mapOn) drawMap(ox + dw - 150, oy + 12, 136);
-    if (level && level.id === "cheated" && state === "play") {
-      ctx.textAlign = "center";
-      ctx.fillStyle = "rgba(190, 16, 22, 0.94)";
-      ctx.font = "bold 28px Courier New, monospace";
-      ctx.fillText("YOU CHEATED", cx, cy - 8);
-      ctx.font = "13px Courier New, monospace";
-      ctx.fillStyle = "rgba(150, 24, 28, 0.85)";
-      ctx.fillText(level.sealLeft > 0 ? "There is no door." : "The wall gives.", cx, cy + 18);
-      ctx.textAlign = "left";
-      ctx.font = "12px 'Courier New', monospace";
+    if (level && level.pinkRoom && state === "play") {
+      const a = 0.18 + (level.anxiety || 0) * 0.55;
+      const vg = ctx.createRadialGradient(cx, cy, dw * 0.22, cx, cy, dw * 0.62);
+      vg.addColorStop(0, "rgba(0,0,0,0)");
+      vg.addColorStop(1, "rgba(0,0,0," + a + ")");
+      ctx.fillStyle = vg;
+      ctx.fillRect(ox, oy, dw, dh);
     }
     if (player.hiding && state === "play") {
       ctx.fillStyle = "rgba(0,0,0,0.72)";
@@ -3204,20 +3326,35 @@
   ABG.previewMotion = function (where) {
     const i = ABG.CAMPAIGN.findIndex(function (c) { return c.id === "motion"; });
     jumpPlay(ABG.CAMPAIGN[i]);
-    player.pitch = -4;
-    player.x = 11.5;
-    player.y = 24.2;
-    player.a = Math.atan2(28 - player.y, 6.5 - player.x);
+    player.pitch = -8;
+    const lookAt = level.viewHouse || { x: 18.2, y: 33.4, a: -0.6 };
+    player.x = lookAt.x;
+    player.y = lookAt.y;
+    player.a = lookAt.a;
+    if (where === "tilt" && level.viewTilt) {
+      player.x = level.viewTilt.x;
+      player.y = level.viewTilt.y;
+      player.a = level.viewTilt.a;
+      player.pitch = -4;
+    }
     if (where === "glass") {
       player.x = 20.5;
-      player.y = 24.5;
+      player.y = 30.5;
       player.a = -Math.PI / 2;
+      player.pitch = -34;
+    }
+    if (where === "mid") {
+      const c = level.climb || { x: 20.5, y: 20 };
+      player.x = c.x;
+      player.y = c.y;
+      player.a = Math.atan2(14 - c.y, 20 - c.x);
+      player.pitch = -22;
     }
     if (where === "top") {
       player.x = 20.5;
-      player.y = 13.2;
+      player.y = 17.4;
       player.a = -Math.PI / 2;
-      player.pitch = -8;
+      player.pitch = -12;
     }
     if (level.elev) {
       player.feet = groundAt(player.x, player.y);
@@ -3237,9 +3374,17 @@
     }
   };
 
-  ABG.previewCheat = function () {
+  ABG.previewCheat = function (where) {
     jumpPlay(ABG.CHEATED);
     player.pitch = 0;
+    if (where === "door" && level.darkDoor) {
+      player.x = level.darkDoor.x;
+      player.y = level.darkDoor.y + 1.15;
+      player.a = -Math.PI / 2;
+      cheatGrace = 1;
+      watchX = player.x;
+      watchY = player.y;
+    }
   };
 
   ABG.previewDoor = function () {

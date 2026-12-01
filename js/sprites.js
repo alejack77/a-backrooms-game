@@ -1228,6 +1228,65 @@
     };
   }
 
+  function paintHouse(roll) {
+    return photoSprite(280, 300, function (g, w, h) {
+      g.save();
+      g.translate(w / 2, h * 0.62);
+      g.rotate(roll);
+      g.translate(-w / 2, -h * 0.55);
+      g.fillStyle = "rgba(214, 186, 120, 0.95)";
+      g.fillRect(48, 168, 184, 18);
+      g.fillStyle = "rgba(245, 236, 214, 0.98)";
+      g.fillRect(54, 78, 172, 112);
+      g.strokeStyle = "rgba(248, 246, 240, 0.98)";
+      g.lineWidth = 6;
+      g.strokeRect(54, 78, 172, 112);
+      g.beginPath();
+      g.moveTo(62, 132);
+      g.lineTo(218, 132);
+      g.moveTo(62, 96);
+      g.lineTo(218, 96);
+      g.moveTo(118, 78);
+      g.lineTo(118, 190);
+      g.stroke();
+      g.fillStyle = "rgba(168, 64, 46, 0.98)";
+      g.beginPath();
+      g.moveTo(28, 86);
+      g.lineTo(140, 18);
+      g.lineTo(252, 86);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = "rgba(120, 42, 32, 0.9)";
+      g.lineWidth = 2;
+      for (let i = 0; i < 8; i++) {
+        g.beginPath();
+        g.moveTo(40 + i * 26, 80 - i * 3);
+        g.lineTo(140, 24);
+        g.stroke();
+      }
+      function windowAt(x, y) {
+        g.fillStyle = "rgba(248, 246, 240, 0.98)";
+        g.fillRect(x - 3, y - 3, 30, 36);
+        g.fillStyle = "rgba(12, 12, 16, 0.96)";
+        g.fillRect(x, y, 24, 30);
+        g.strokeStyle = "rgba(248, 246, 240, 0.95)";
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(x + 12, y);
+        g.lineTo(x + 12, y + 30);
+        g.moveTo(x, y + 15);
+        g.lineTo(x + 24, y + 15);
+        g.stroke();
+      }
+      windowAt(70, 100);
+      windowAt(176, 100);
+      windowAt(70, 146);
+      windowAt(108, 146);
+      windowAt(176, 146);
+      g.restore();
+    });
+  }
+
   ABG.sprites = {
     figure: [0, 1, 2, 3].map(photoHuman({ eyes: true, blood: true })),
     crawler: [0, 1, 2, 3, 4, 5].map(crawlerPhoto),
@@ -1282,6 +1341,51 @@
         g.fillRect(12, 26, w - 36, 3);
       });
     }),
+    fence: [0].map(function () {
+      return photoSprite(96, 64, function (g, w, h) {
+        g.strokeStyle = "rgba(248,246,240,0.96)";
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(4, 28);
+        g.lineTo(w - 4, 28);
+        g.moveTo(4, 40);
+        g.lineTo(w - 4, 40);
+        g.stroke();
+        for (let i = 0; i < 8; i++) {
+          g.fillStyle = "rgba(248,246,240,0.98)";
+          g.fillRect(6 + i * 12, 10, 4, 44);
+        }
+      });
+    }),
+    house: [0].map(function () { return paintHouse(0); }),
+    houseTilt: [0].map(function () { return paintHouse(0.22); }),
+    houseFell: [0].map(function () { return paintHouse(1.25); }),
+    tower: [0].map(function () {
+      return photoSprite(90, 200, function (g, w, h) {
+        g.strokeStyle = "rgba(236,238,242,0.95)";
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(18, h - 8);
+        g.lineTo(38, 70);
+        g.moveTo(72, h - 8);
+        g.lineTo(52, 70);
+        g.moveTo(28, h - 8);
+        g.lineTo(48, 78);
+        g.moveTo(62, h - 8);
+        g.lineTo(46, 78);
+        g.stroke();
+        g.fillStyle = "rgba(244,246,250,0.96)";
+        g.beginPath();
+        g.ellipse(45, 58, 26, 16, 0, 0, 6.3);
+        g.fill();
+        g.fillStyle = "rgba(176, 64, 48, 0.95)";
+        g.beginPath();
+        g.moveTo(18, 52);
+        g.lineTo(45, 18);
+        g.lineTo(72, 52);
+        g.fill();
+      });
+    }),
     hound: [0, 1, 2, 1].map(photoHuman({ w: 220, h: 120, bulk: 40, headW: 22, headH: 14, eyes: true, eye: "rgba(160,40,36,0.85)", blood: true, hi: "rgba(50,40,36,0.92)" })),
     moth: [0, 1, 2, 1].map(photoHuman({ w: 200, h: 120, bulk: 18, hi: "rgba(70,60,40,0.8)", head: "rgba(40,32,24,0.85)" })),
     faceling: [0, 1, 2, 1].map(photoHuman({ blood: true, hi: "rgba(60,56,54,0.92)", head: "rgba(160,146,134,0.9)" })),
@@ -1324,10 +1428,10 @@
     crawler: ent({ hp: 40, speed: 1.7, dmg: 10, sight: 7, scale: 0.78, ai: "chase", sprite: "crawler", radius: 0.22, freezeWatch: true, cling: "ceiling", voice: "click", spider: true }),
     watcher: ent({ hp: 28, speed: 1.35, dmg: 12, sight: 9, scale: 0.62, ai: "stalk", sprite: "watcher", hover: 0.15, radius: 0.2, freezeWatch: true, darkOnly: true, peek: true, voice: "breath" }),
     figure: ent({ hp: 50, speed: 1.25, dmg: 12, sight: 8, scale: 1.05, ai: "stalk", sprite: "figure", freezeWatch: true, peek: true, voice: "breath", jerky: true }),
-    clerk: ent({ hp: 42, speed: 1.15, dmg: 10, sight: 8, scale: 0.96, ai: "stalk", sprite: "figure", tint: [0.75, 0.8, 0.9], freezeWatch: true, peek: true, voice: "whisper", jerky: true }),
-    guest: ent({ hp: 48, speed: 1.3, dmg: 14, sight: 8, scale: 1.0, ai: "stalk", sprite: "figure", tint: [0.95, 0.55, 0.5], freezeWatch: true, peek: true, voice: "whisper", jerky: true }),
-    neighbor: ent({ hp: 46, speed: 1.4, dmg: 12, sight: 9, scale: 0.96, ai: "stalk", sprite: "figure", tint: [0.7, 0.78, 0.64], freezeWatch: true, peek: true, voice: "breath", jerky: true }),
-    motion: ent({ hp: 36, speed: 2.15, dmg: 10, sight: 9, scale: 0.92, ai: "chase", sprite: "figure", tint: [0.7, 0.78, 1], voice: "static", jerky: true }),
+    clerk: ent({ hp: 42, speed: 1.15, dmg: 10, sight: 8, scale: 0.96, ai: "stalk", sprite: "clerk", freezeWatch: true, peek: true, voice: "whisper", jerky: true }),
+    guest: ent({ hp: 48, speed: 1.3, dmg: 14, sight: 8, scale: 1.0, ai: "stalk", sprite: "guest", freezeWatch: true, peek: true, voice: "whisper", jerky: true }),
+    neighbor: ent({ hp: 46, speed: 1.4, dmg: 12, sight: 9, scale: 0.96, ai: "stalk", sprite: "neighbor", freezeWatch: true, peek: true, voice: "breath", jerky: true }),
+    motion: ent({ hp: 36, speed: 2.15, dmg: 10, sight: 9, scale: 0.92, ai: "chase", sprite: "motion", voice: "static", jerky: true }),
     pressure: ent({ hp: 44, speed: 1.55, dmg: 12, sight: 8, scale: 0.9, ai: "chase", sprite: "pressure", cling: "wall", voice: "click" }),
     spark: ent({ hp: 32, speed: 1.7, dmg: 8, sight: 8, scale: 0.8, ai: "blink", sprite: "spark", voice: "click" }),
     partygoer: ent({ hp: 48, speed: 1.05, dmg: 14, sight: 9.5, scale: 1.18, ai: "party", sprite: "party", chase: 2.4, voice: "laugh" }),
@@ -1343,7 +1447,7 @@
     mannequin: ent({ hp: 40, speed: 1.05, dmg: 8, sight: 8, scale: 1.02, ai: "statue", sprite: "mannequin", voice: "whisper" }),
     duller: ent({ hp: 28, speed: 1.5, dmg: 10, sight: 12, scale: 1.0, ai: "duller", sprite: "duller", voice: "whisper" }),
     jerry: ent({ hp: 20, speed: 0.7, dmg: 0, sight: 6, scale: 0.72, ai: "jerry", sprite: "jerry", voice: "breath" }),
-    watch: ent({ hp: 44, speed: 1.35, dmg: 10, sight: 9, scale: 1.0, ai: "watch", sprite: "watchman", voice: "breath" }),
+    watch: ent({ hp: 44, speed: 1.35, dmg: 10, sight: 9, scale: 1.0, ai: "watch", sprite: "watch", voice: "breath", jerky: true }),
     scratcher: ent({ hp: 36, speed: 2.05, dmg: 12, sight: 8, scale: 0.95, ai: "scratch", sprite: "scratcher", voice: "click" }),
     starved: ent({ hp: 26, speed: 2.55, dmg: 11, sight: 10, scale: 1.08, ai: "chase", sprite: "starved", voice: "breath" }),
     hound: ent({ hp: 36, speed: 2.15, dmg: 12, sight: 10, scale: 0.52, ai: "hound", sprite: "hound", voice: "breath", radius: 0.22, freezeWatch: true }),
@@ -1360,7 +1464,12 @@
     streamer: { sprite: "streamer", scale: 0.72, bob: 0.02 },
     gurney: { sprite: "gurney", scale: 0.55, bob: 0 },
     wheelchair: { sprite: "wheelchair", scale: 0.48, bob: 0 },
-    sign: { sprite: "sign", scale: 0.36, bob: 0 }
+    sign: { sprite: "sign", scale: 0.36, bob: 0 },
+    fence: { sprite: "fence", scale: 0.42, bob: 0 },
+    tower: { sprite: "tower", scale: 1.35, bob: 0 },
+    house: { sprite: "house", scale: 2.2, bob: 0 },
+    houseTilt: { sprite: "houseTilt", scale: 1.7, bob: 0 },
+    houseFell: { sprite: "houseFell", scale: 1.8, bob: 0 }
   };
 
   ABG.ITEM = {
@@ -1392,4 +1501,61 @@
 
   ABG.sprites.stealerDoor = ABG.sprites.stealer;
   ABG.stealerReady = true;
+
+  const paintedNames = {
+    clerk: ["clerk"],
+    crawler: ["crawler"],
+    duller: ["duller"],
+    evac: ["evac"],
+    faceling: ["faceling"],
+    figure: ["figure"],
+    guest: ["guest"],
+    hunter: ["hunter"],
+    jerry: ["jerry"],
+    mannequin: ["mannequin"],
+    motion: ["motion"],
+    neighbor: ["neighbor"],
+    pressure: ["pressure"],
+    scratcher: ["scratcher"],
+    shade: ["shade"],
+    "skin-stealer": ["stealer", "stealerDoor"],
+    spark: ["spark"],
+    starved: ["starved"],
+    swimmer: ["swimmer"],
+    watch: ["watch"],
+    watcher: ["watcher"],
+    wretch: ["wretch"]
+  };
+  if (window.ABG_ENTITY_PNG) {
+    const keys = Object.keys(paintedNames).filter(function (name) { return ABG_ENTITY_PNG[name]; });
+    if (keys.length) {
+      ABG.stealerReady = false;
+      let left = keys.length;
+      keys.forEach(function (name) {
+        const img = new Image();
+        img.onload = function () {
+          const c = document.createElement("canvas");
+          c.width = img.width;
+          c.height = img.height;
+          const g = c.getContext("2d");
+          g.drawImage(img, 0, 0);
+          const spr = {
+            w: c.width,
+            h: c.height,
+            data: g.getImageData(0, 0, c.width, c.height).data,
+            photo: true,
+            painted: true
+          };
+          paintedNames[name].forEach(function (key) { ABG.sprites[key] = [spr]; });
+          left -= 1;
+          if (left <= 0) ABG.stealerReady = true;
+        };
+        img.onerror = function () {
+          left -= 1;
+          if (left <= 0) ABG.stealerReady = true;
+        };
+        img.src = "data:image/png;base64," + ABG_ENTITY_PNG[name];
+      });
+    }
+  }
 })();

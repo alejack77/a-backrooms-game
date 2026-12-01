@@ -3,7 +3,7 @@
   "use strict";
   const ABG = (window.ABG = window.ABG || {});
 
-  const WALK = { ".": 1, "~": 1, ",": 1, s: 1, h: 1, a: 1, t: 1, g: 1, G: 1, D: 1, o: 1 };
+  const WALK = { ".": 1, "~": 1, ",": 1, s: 1, h: 1, a: 1, t: 1, g: 1, G: 1, D: 1, o: 1, v: 1 };
 
   function fill(w, h, ch) {
     const m = [];
@@ -384,7 +384,9 @@
       for (let i = 0; i < w; i++) map[0][i] = map[h - 1][i] = "#";
       for (let i = 0; i < h; i++) map[i][0] = map[i][w - 1] = "#";
       const houses = [];
-      function house(x, y, dw, dh, lit) {
+      const paths = new Uint8Array(w * h);
+      function house(x, y, dw, dh, opt) {
+        opt = opt || {};
         let base = 0;
         let n = 0;
         for (let yy = 0; yy < dh; yy++) for (let xx = 0; xx < dw; xx++) {
@@ -393,75 +395,119 @@
           n++;
         }
         base = n ? base / n : 0.3;
+        if (opt.sink) base -= opt.sink;
         for (let yy = 0; yy < dh; yy++) for (let xx = 0; xx < dw; xx++) {
           if (!inside(w, h, x + xx, y + yy)) continue;
-          map[y + yy][x + xx] = "#";
           elev[(y + yy) * w + (x + xx)] = base;
         }
-        houses.push({ x: x, y: y, w: dw, d: dh, lit: !!lit, door: x + (dw >> 1) });
+        houses.push({
+          x: x, y: y, w: dw, d: dh, base: base,
+          eave: opt.eave || 1.55,
+          peak: opt.peak || 1.35,
+          yaw: opt.yaw || 0,
+          lean: opt.lean || 0,
+          tumble: !!opt.tumble
+        });
       }
-      house(4, 26, 6, 4, true);
-      house(30, 28, 5, 5, false);
-      house(7, 18, 4, 5, false);
-      house(31, 16, 6, 4, true);
-      house(14, 30, 5, 3, false);
+      const dressing = [];
+      function placeHouse(x, y, kind, scale) {
+        dressing.push({ type: kind, x: x, y: y, alive: true, frame: 0, scale: scale });
+      }
+      placeHouse(28.2, 30.4, "house", 2.35);
+      placeHouse(9.2, 25.6, "houseTilt", 1.7);
+      placeHouse(15.4, 31.2, "houseFell", 1.85);
+      placeHouse(6.4, 21.2, "house", 1.35);
       const gx = 20;
-      const gy = 9;
-      const R = 10;
+      const gy = 14;
+      const R = 12;
+      const PEAK = 16.2;
       for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
         if (map[y][x] === "#") continue;
-        const dx = (x - gx) / R;
-        const dy = (y - gy) / (R * 0.85);
+        const dx = (x + 0.5 - gx) / R;
+        const dy = (y + 0.5 - gy) / R;
         const r = Math.sqrt(dx * dx + dy * dy);
         if (r < 1) {
-          elev[y * w + x] = Math.max(elev[y * w + x], 4.5 * Math.pow(1 - r, 1.25));
+          elev[y * w + x] = Math.max(elev[y * w + x], PEAK * Math.pow(1 - r, 0.72));
           map[y][x] = "g";
         }
       }
-      const path = [
-        { x: 20, y: 32, z: 0.35 },
-        { x: 20, y: 26, z: 0.55 },
-        { x: 12, y: 22, z: 1.15 },
-        { x: 28, y: 18, z: 2.05 },
-        { x: 13, y: 14, z: 2.95 },
-        { x: 24, y: 12, z: 3.6 },
-        { x: 20, y: 11, z: 4.15 }
-      ];
-      function stampPath(a, b) {
-        const steps = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) * 2 + 1;
+      for (let y = gy - 2; y <= gy + 2; y++) for (let x = gx - 2; x <= gx + 2; x++) {
+        if (!inside(w, h, x, y)) continue;
+        const edge = Math.abs(x - gx) === 2 || Math.abs(y - gy) === 2;
+        map[y][x] = edge ? "C" : "g";
+        elev[y * w + x] = PEAK;
+      }
+      map[gy + 2][gx] = "X";
+      elev[(gy + 2) * w + gx] = PEAK;
+      const climb = { x: gx + 0.5, y: gy + 6.5 };
+      const steps = 110;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const ang = Math.PI / 2 + t * Math.PI * 2 * 2.75;
+        const rad = (R - 0.4) * (1 - t * 0.72);
+        const x = gx + Math.cos(ang) * rad;
+        const y = gy + Math.sin(ang) * rad;
+        const z = 0.4 + t * (PEAK - 0.55);
+        if (i === 50) {
+          climb.x = x;
+          climb.y = y;
+        }
+        for (let yy = -1; yy <= 1; yy++) for (let xx = -1; xx <= 1; xx++) {
+          const ix = (x + xx) | 0;
+          const iy = (y + yy) | 0;
+          if (!inside(w, h, ix, iy)) continue;
+          if (map[iy][ix] === "#" || map[iy][ix] === "C" || map[iy][ix] === "X") continue;
+          elev[iy * w + ix] = z;
+          map[iy][ix] = "g";
+        }
+      }
+      map[gy + 3][gx] = "g";
+      elev[(gy + 3) * w + gx] = PEAK - 0.12;
+      function dirt(x0, y0, x1, y1) {
+        const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2 + 1;
         for (let i = 0; i <= steps; i++) {
           const t = i / steps;
-          const x = a.x + (b.x - a.x) * t;
-          const y = a.y + (b.y - a.y) * t;
-          const z = a.z + (b.z - a.z) * t;
-          for (let yy = -1; yy <= 1; yy++) for (let xx = -1; xx <= 1; xx++) {
-            const ix = (x + xx) | 0;
-            const iy = (y + yy) | 0;
+          const x = (x0 + (x1 - x0) * t) | 0;
+          const y = (y0 + (y1 - y0) * t) | 0;
+          for (let yy = -1; yy <= 0; yy++) for (let xx = 0; xx <= 1; xx++) {
+            const ix = x + xx;
+            const iy = y + yy;
             if (!inside(w, h, ix, iy)) continue;
             if (map[iy][ix] === "#" || map[iy][ix] === "C" || map[iy][ix] === "X") continue;
-            elev[iy * w + ix] = z;
-            if (map[iy][ix] !== "C") map[iy][ix] = "g";
+            if (map[iy][ix] !== "g") paths[iy * w + ix] = 1;
           }
         }
       }
-      for (let i = 0; i < path.length - 1; i++) stampPath(path[i], path[i + 1]);
-      for (let y = gy - 2; y <= gy + 2; y++) for (let x = gx - 2; x <= gx + 3; x++) {
-        if (!inside(w, h, x, y)) continue;
-        const edge = x === gx - 2 || x === gx + 3 || y === gy - 2 || y === gy + 2;
-        map[y][x] = edge ? "C" : "g";
-        elev[y * w + x] = 4.35;
+      dirt(18, 34, 14, 28);
+      dirt(14, 28, 8, 22);
+      dirt(22, 34, 28, 32);
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const ang = Math.PI / 2 + t * Math.PI * 2 * 2.75;
+        const rad = (R - 0.4) * (1 - t * 0.72);
+        const x = (gx + Math.cos(ang) * rad) | 0;
+        const y = (gy + Math.sin(ang) * rad) | 0;
+        if (inside(w, h, x, y) && map[y][x] === "g") paths[y * w + x] = 2;
       }
-      map[gy + 2][gx] = "X";
-      map[gy + 3][gx] = "g";
-      elev[(gy + 2) * w + gx] = 4.35;
-      elev[(gy + 3) * w + gx] = 4.2;
+      for (let y = gy - 1; y <= gy + 1; y++) for (let x = gx - 1; x <= gx + 1; x++) {
+        elev[y * w + x] = Math.max(elev[y * w + x], 1.15);
+      }
+      for (let i = 0; i < 9; i++) {
+        dressing.push({ type: "fence", x: 24.2 + i * 0.85, y: 33.2, alive: true, frame: 0 });
+      }
+      dressing.push({ type: "tower", x: 8.5, y: 20.5, alive: true, frame: 0 });
       map.meta = {
-        spawn: { x: 20.5, y: h - 6.5, a: -Math.PI / 2, eye: 0.85 },
+        spawn: { x: 20.5, y: h - 5.5, a: -Math.PI / 2, eye: 0.9 },
         approach: { x: gx, y: gy + 3 },
         door: { x: gx, y: gy + 2 },
         elev: elev,
         houses: houses,
-        heightmap: true
+        paths: paths,
+        heightmap: true,
+        climb: climb,
+        dressing: dressing,
+        viewHouse: { x: 20.6, y: 35.6, a: Math.atan2(30.2 - 35.6, 27.4 - 20.6) },
+        viewTilt: { x: 12.2, y: 35.2, a: Math.atan2(31.2 - 35.2, 16.2 - 12.2) }
       };
       return map;
     },
@@ -492,16 +538,25 @@
       return map;
     },
     voidroom: function (w, h) {
-      const map = fill(w, h, "#");
-      for (let y = 2; y <= h - 3; y++) for (let x = 2; x <= w - 3; x++) map[y][x] = ".";
-      map[1][w >> 1] = "X";
-      map[2][w >> 1] = ".";
+      const map = fill(w, h, "v");
+      for (let i = 0; i < w; i++) map[0][i] = map[h - 1][i] = "#";
+      for (let i = 0; i < h; i++) map[i][0] = map[i][w - 1] = "#";
+      const x0 = (w >> 1) - 3;
+      const y0 = (h >> 1) - 1;
+      for (let y = y0; y < y0 + 6; y++) for (let x = x0; x < x0 + 7; x++) {
+        const edge = x === x0 || y === y0 || x === x0 + 6 || y === y0 + 5;
+        map[y][x] = edge ? "P" : ".";
+      }
+      const doorX = x0 + 3;
+      map[y0][doorX] = "v";
       map.meta = {
-        spawn: { x: (w >> 1) + 0.5, y: h - 3.5, a: -Math.PI / 2, eye: 0.5 },
-        approach: { x: w >> 1, y: 2 },
-        door: { x: w >> 1, y: 1 },
-        seal: 45,
-        judge: { x: (w >> 1) + 0.5, y: 4.2 }
+        spawn: { x: doorX + 0.5, y: y0 + 3.5, a: -Math.PI / 2, eye: 0.5 },
+        approach: { x: doorX, y: y0 - 1 },
+        door: { x: doorX, y: y0 },
+        noExit: true,
+        pinkRoom: true,
+        pinkReturn: { x: doorX + 0.5, y: y0 + 3.5, a: Math.PI / 2 },
+        darkDoor: { x: doorX + 0.5, y: y0 + 0.5 }
       };
       return map;
     },
@@ -936,9 +991,9 @@
       names: ["Sublimity", "Golden Water", "The Still"]
     }),
     motion: theme({
-      audio: "motion", mode: "bright", ambient: 0.95, fog: col(168, 176, 184), fogK: 0.042,
+      audio: "motion", mode: "bright", ambient: 0.95, fog: col(176, 186, 196), fogK: 0.018,
       haze: 0.35, flash: false, sky: true, hill: true, speed: 2.45,
-      skyHorizon: col(176, 186, 196), skyTop: col(92, 118, 148),
+      skyHorizon: col(186, 216, 240), skyTop: col(72, 156, 226),
       wallStyle: "toon", floorStyle: "toonGrass", ceilStyle: "tile",
       wall: col(168, 122, 108), wall2: col(72, 64, 70),
       floor: col(78, 128, 72), floor2: col(48, 86, 52),
@@ -946,12 +1001,12 @@
       names: ["Motion", "Glass Hill", "The Castle"]
     }),
     cheated: theme({
-      audio: "dark", mode: "dark", ambient: 0.22, fog: col(48, 0, 4), fogK: 0.09,
-      flicker: 0, lamps: false, flash: false, speed: 1.6,
-      wallStyle: "dark", floorStyle: "abyss", ceilStyle: "dark",
-      wall: col(22, 8, 10), wall2: col(8, 2, 4),
-      floor: col(10, 4, 6), floor2: col(4, 1, 2),
-      ceil: col(6, 2, 4),
+      audio: "hush", mode: "bright", ambient: 1.05, fog: col(244, 186, 204), fogK: 0.012,
+      flicker: 0.15, lamps: false, flash: false, speed: 1.7,
+      wallStyle: "plaster", floorStyle: "tile", ceilStyle: "tile",
+      wall: col(244, 176, 196), wall2: col(232, 160, 184),
+      floor: col(236, 168, 188), floor2: col(228, 156, 178),
+      ceil: col(248, 196, 210), ceil2: col(240, 180, 198),
       names: ["You Cheated"]
     }),
     court: theme({
@@ -1069,9 +1124,9 @@
   ];
 
   ABG.CHEATED = spec({
-    id: "cheated", theme: "cheated", seed: 13, name: "You Cheated", title: "YOU CHEATED",
-    gen: "voidroom", w: 11, h: 11,
-    blurb: "The room was not on the list. It does not open.",
+    id: "cheated", theme: "cheated", seed: 13, name: "You Cheated", title: "You Cheated",
+    gen: "voidroom", w: 29, h: 29,
+    blurb: "A pink room. One doorway. It does not lead out.",
     enemies: []
   });
 
@@ -1226,7 +1281,7 @@
       playerSpawn = { x: meta.spawn.x, y: meta.spawn.y };
       spawnAngle = meta.spawn.a;
       if (!WALK[map[spawnCell.y][spawnCell.x]]) throw new Error("Authored spawn blocked " + (def.id || def.gen));
-      if (map[meta.door.y | 0][meta.door.x | 0] !== "X") throw new Error("Authored door missing " + (def.id || def.gen));
+      if (!meta.noExit && map[meta.door.y | 0][meta.door.x | 0] !== "X") throw new Error("Authored door missing " + (def.id || def.gen));
       if (!reachable(map, spawnCell, approach)) throw new Error("Unreachable exit in " + (def.id || def.theme));
     }
 
@@ -1332,25 +1387,6 @@
             wake: group.type === "evac" ? 0.85 : 0
           });
         }
-      });
-    }
-    if (meta && meta.judge && ABG.ENT.shade) {
-      const proto = ABG.ENT.shade;
-      ents.push({
-        type: "shade",
-        x: meta.judge.x,
-        y: meta.judge.y,
-        hp: proto.hp,
-        alive: true,
-        ai: proto.ai,
-        state: "wander",
-        timer: 1,
-        lost: 0,
-        atk: 0,
-        hurt: 0,
-        stagger: 0,
-        wander: null,
-        scale: 1.45
       });
     }
     if (meta && meta.stealer && ABG.ENT.stealer) {
@@ -1467,6 +1503,16 @@
       houses: (meta && meta.houses) || null,
       runHunt: !!(meta && meta.runHunt),
       sealLeft: (meta && meta.seal) || 0,
+      pinkRoom: !!(meta && meta.pinkRoom),
+      pinkReturn: (meta && meta.pinkReturn) || null,
+      darkDoor: (meta && meta.darkDoor) || null,
+      voidWalk: 0,
+      anxiety: 0,
+      dreadT: 0,
+      climb: (meta && meta.climb) || null,
+      paths: (meta && meta.paths) || null,
+      viewHouse: (meta && meta.viewHouse) || null,
+      viewTilt: (meta && meta.viewTilt) || null,
       ents: ents,
       items: items,
       fixtures: fixtures,
