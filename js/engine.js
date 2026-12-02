@@ -667,7 +667,7 @@
     watchY = player.y;
     resetParts();
     reveal();
-    nien = level.nien ? { ang: level.spawn.a + 0.35, radius: 6.2, rise: 0.8, cool: 3 } : null;
+    nien = level.nien ? { phase: "rise", rise: 0, dist: 16, t: 0, x: 0, y: 0, placed: false } : null;
     below = level.ocean ? spawnBelow(false) : null;
     glimpse = null;
     glimpseT = 4;
@@ -869,7 +869,7 @@
     watchY = player.y;
     resetParts();
     reveal();
-    nien = level.nien ? { ang: level.spawn.a + 0.35, radius: 6.2, rise: 0.8, cool: 3 } : null;
+    nien = level.nien ? { phase: "rise", rise: 0, dist: 16, t: 0, x: 0, y: 0, placed: false } : null;
     below = level.ocean ? spawnBelow(false) : null;
     glimpse = null;
     glimpseT = 4;
@@ -1209,6 +1209,27 @@
       e.stagger -= dt;
       return;
     }
+    if (e.pack) {
+      if (e.hold) {
+        e.frozen = true;
+        return;
+      }
+      if (e.wake > 0) {
+        e.wake -= dt;
+        e.frozen = true;
+        return;
+      }
+      e.pathT = (e.pathT || 0) - dt;
+      if (e.pathT <= 0) {
+        e.pathT = 0.28;
+        e.step = nextCell(e.x, e.y, player.x, player.y);
+      }
+      const goal = e.step || player;
+      const pace = e.packSpeed || 3.4;
+      creepMove(e, { radius: 0.24, speed: pace }, goal.x, goal.y, pace, dt);
+      touchPlayer(e, 100);
+      return;
+    }
     const d = Math.hypot(e.x - player.x, e.y - player.y);
     const see = d < proto.sight && los(player.x, player.y, e.x, e.y);
     let rel = Math.atan2(e.y - player.y, e.x - player.x) - player.a;
@@ -1331,6 +1352,10 @@
       e.cling = (e.cling || 0) + ((up ? 1 : 0) - (e.cling || 0)) * Math.min(1, dt * 1.6);
     }
     if (proto.ai === "party") {
+      if (e.hold) {
+        e.frozen = true;
+        return;
+      }
       if (e.state === "notice") {
         e.timer -= dt;
         if (e.timer <= 0) e.state = "chase";
@@ -1450,6 +1475,10 @@
       return;
     }
     if (proto.ai === "moth") {
+      if (e.hold) {
+        e.frozen = true;
+        return;
+      }
       e.orbit = (e.orbit || Math.random() * 6) + dt * 1.4;
       const tx = player.x + Math.cos(e.orbit) * 2.4;
       const ty = player.y + Math.sin(e.orbit) * 2.4;
@@ -1755,20 +1784,48 @@
     ABG.audio.heart(near > 0.35 || huntClose || player.hp < 34, near > 0.62 || huntClose || player.hp < 18);
     if (near > 0.2) ABG.audio.static(near);
     if (nien) {
-      nien.ang += dt * 0.22;
-      nien.cool -= dt;
-      if (nien.cool < 0) {
-        nien.rise = 1;
-        nien.cool = 7 + Math.random() * 4;
+      if (!nien.placed && nien.phase !== "gone") {
+        for (let t = 0; t < 28; t++) {
+          const ang = Math.random() * Math.PI * 2;
+          const dist = nien.dist * (0.88 + Math.random() * 0.28);
+          const x = player.x + Math.cos(ang) * dist;
+          const y = player.y + Math.sin(ang) * dist;
+          if (cell(x, y) !== "D") continue;
+          if (level.lighthouse && Math.hypot(x - level.lighthouse.x, y - level.lighthouse.y) < 5.5) continue;
+          nien.x = x;
+          nien.y = y;
+          nien.placed = true;
+          break;
+        }
       }
-      nien.rise = Math.max(0, nien.rise - dt * 0.25);
-      nien.radius = 10 - nien.rise * 6;
-      const nx = player.x + Math.cos(nien.ang) * nien.radius;
-      const ny = player.y + Math.sin(nien.ang) * nien.radius;
-      nien.x = nx;
-      nien.y = ny;
-      const nd = Math.hypot(nx - player.x, ny - player.y);
-      if (nd < 12) dread = Math.max(dread, 0.2 + nien.rise * 0.15);
+      if (nien.phase === "rise") {
+        nien.rise = Math.min(1, (nien.rise || 0) + dt * 0.13);
+        if (nien.rise >= 1) {
+          nien.phase = "watch";
+          nien.t = 4.2 + Math.random() * 1.4;
+        }
+      } else if (nien.phase === "watch") {
+        nien.t -= dt;
+        if (nien.t <= 0) nien.phase = "sink";
+      } else if (nien.phase === "sink") {
+        nien.rise = Math.max(0, nien.rise - dt * 0.2);
+        if (nien.rise <= 0) {
+          nien.phase = "gone";
+          nien.t = 1.5 + Math.random() * 0.8;
+          nien.placed = false;
+          nien.dist = Math.max(5.2, nien.dist - 2.15);
+        }
+      } else {
+        nien.t -= dt;
+        if (nien.t <= 0) {
+          nien.phase = "rise";
+          nien.rise = 0;
+        }
+      }
+      if (nien.placed) {
+        const nd = Math.hypot(nien.x - player.x, nien.y - player.y);
+        if (nien.rise > 0.25 && nd < 16) dread = Math.max(dread, 0.22 + (1 - nd / 16) * nien.rise * 0.5);
+      }
     }
     tickBelow(dt);
     if (ghostT > 0) ghostT -= dt;
@@ -2147,10 +2204,24 @@
         if (isFloor && (ch === "D" || (ch === "~" && level.theme.deepOcean))) {
           const wve = Math.sin(wx * 3.2 + time * 0.8) * Math.sin(wy * 2.6 - time * 0.6);
           rgb = [4 + wve * 4, 10 + wve * 6, 22 + wve * 8];
-          if (nien) {
+          if (nien && nien.placed && nien.rise > 0.02) {
             const dx = wx - nien.x;
             const dy = wy - nien.y;
-            if ((dx * dx) / 36 + (dy * dy) / 10 < 1) rgb = [rgb[0] * 0.25, rgb[1] * 0.25, rgb[2] * 0.35];
+            const d = Math.sqrt(dx * dx + dy * dy);
+            rgb = [rgb[0], rgb[1], rgb[2]];
+            if (d < 3.6) {
+              const ring = Math.sin(d * 5.2 - time * 2.2);
+              const k = (1 - d / 3.6) * nien.rise;
+              if (d < 0.55) {
+                rgb[0] *= 0.4;
+                rgb[1] *= 0.45;
+                rgb[2] *= 0.55;
+              } else if (ring > 0.2) {
+                rgb[0] += 14 * k;
+                rgb[1] += 28 * k;
+                rgb[2] += 34 * k;
+              }
+            }
           }
         } else if (isFloor && ch === "~") {
           const wve = Math.sin(wx * 5 + time * 1.6) * Math.sin(wy * 4.2 - time);
@@ -2464,24 +2535,23 @@
         });
       }
     }
-    if (nien && nien.x != null) {
-      const rise = nien.rise || 0;
-      for (let i = 0; i < 6; i++) {
-        const a = nien.ang - i * 0.22;
-        const rad = nien.radius + i * 0.15;
-        sprites.push({
-          x: player.x + Math.cos(a) * rad,
-          y: player.y + Math.sin(a) * rad,
-          z: rad * rad,
-          sprite: i === 0 ? "nienHead" : "nienBody",
-          scale: (i === 0 ? 3.2 : 2.4) + rise * 1.2,
-          nien: true,
-          hover: -0.05 + rise * 0.55,
-          frame: 0,
-          alive: true,
-          glow: i === 0
-        });
-      }
+    if (nien && nien.placed && nien.rise > 0.04 && nien.phase !== "gone") {
+      const dx = nien.x - player.x;
+      const dy = nien.y - player.y;
+      sprites.push({
+        x: nien.x,
+        y: nien.y,
+        z: dx * dx + dy * dy,
+        sprite: "nienHead",
+        scale: 2.85,
+        nien: true,
+        reveal: nien.rise,
+        fade: nien.phase === "sink" ? Math.max(0.2, nien.rise) : 1,
+        hover: 0,
+        frame: 0,
+        alive: true,
+        glow: true
+      });
     }
     sprites.sort(function (a, b) { return b.z - a.z; });
     aimed = false;
@@ -2501,12 +2571,16 @@
       const sw = height * (spr.w / spr.h);
       const gz = level.elev ? groundAt(s.x, s.y) : (player.eye - 0.5);
       const bottom = horizon + lh * (player.eye - gz) - (s.bob || 0) * lh;
-      const top = bottom - height - (s.hover || 0) * lh;
+      let sprTop = bottom - height - (s.hover || 0) * lh;
+      if (s.reveal != null) {
+        const vis = s.reveal < 0.05 ? 0.05 : s.reveal > 1 ? 1 : s.reveal;
+        sprTop = bottom - height * vis;
+      }
       const left = screenX - sw / 2;
       if (s.alive && screenX > W * 0.46 && screenX < W * 0.54 && ty < 14) aimed = true;
       const x0 = left < 0 ? 0 : left | 0;
       const x1 = left + sw > W ? W : (left + sw) | 0;
-      const y0 = top < 0 ? 0 : top | 0;
+      const y0 = sprTop < 0 ? 0 : sprTop | 0;
       const y1 = bottom > H ? H : bottom | 0;
       for (let x = x0; x < x1; x++) {
         if (ty >= zbuf[x]) continue;
@@ -2519,7 +2593,7 @@
         const smooth = !spr.pixel && spr.w >= 96;
         if (spr.pixel) pixelBlit = true;
         for (let y = y0; y < y1; y++) {
-          let vf = (y - top) * spr.h / height;
+          let vf = (y - sprTop) * spr.h / height;
           if (s.flip) vf = spr.h - 1 - vf;
           if (spr.painted) {
             vf += Math.sin(time * 13 + (s.x || 0) * 4) * 0.35;
@@ -2558,6 +2632,7 @@
             g = spr.data[si + 1];
             b = spr.data[si + 2];
           }
+          if (s.fade != null && s.fade < 0.995 && ABG.hash(uf | 0, vf | 0, 4) > s.fade) continue;
           if (s.blur && smooth) {
             const ub = Math.min(spr.w - 1, (uf + 3) | 0);
             const vb = Math.min(spr.h - 1, vf | 0);
@@ -3363,14 +3438,67 @@
     cheatGrace = 1.2;
   };
 
-  ABG.previewRun = function () {
+  ABG.previewRun = function (look) {
     const i = ABG.CAMPAIGN.findIndex(function (c) { return c.id === "run"; });
     jumpPlay(ABG.CAMPAIGN[i]);
-    player.pitch = 0;
+    player.pitch = look === "back" ? -8 : 0;
     if (level.ents) {
       level.ents.forEach(function (e) {
-        if (e.type === "evac") e.wake = 0;
+        if (e.pack) e.wake = 0;
       });
+    }
+    if (look === "back") {
+      const fan = {
+        stealer: { x: 3.35, y: level.h - 8.9, scale: 1.02 },
+        starved: { x: 5.55, y: level.h - 8.6, scale: 1.0 },
+        evac: { x: 4.45, y: level.h - 7.5, scale: 1.0 },
+        wretch: { x: 3.25, y: level.h - 6.45, scale: 0.68 },
+        crawler: { x: 5.45, y: level.h - 6.2, scale: 0.6 }
+      };
+      player.x = 4.5;
+      player.y = level.h - 11.4;
+      player.a = Math.PI / 2;
+      player.pitch = -3;
+      if (level.ents) {
+        level.ents.forEach(function (e) {
+          const spot = fan[e.type];
+          if (!spot) return;
+          e.x = spot.x;
+          e.y = spot.y;
+          e.scale = spot.scale;
+          e.hold = true;
+          e.wake = 0;
+        });
+      }
+    }
+  };
+
+  ABG.previewCreature = function (id, type, dist0) {
+    const i = ABG.CAMPAIGN.findIndex(function (c) { return c.id === id; });
+    jumpPlay(ABG.CAMPAIGN[i]);
+    player.pitch = 4;
+    player.flash = true;
+    const list = (level.ents || []).filter(function (en) { return en.type === type && en.alive; });
+    const e = list[0];
+    if (!e) return;
+    list.forEach(function (en) {
+      en.state = "notice";
+      en.timer = 40;
+      en.hold = true;
+    });
+    const start = dist0 || 4.2;
+    for (let dist = start; dist <= start + 4; dist += 0.35) {
+      for (let turn = 0; turn < 12; turn++) {
+        const a = turn * Math.PI / 6;
+        const x = e.x - Math.cos(a) * dist;
+        const y = e.y - Math.sin(a) * dist;
+        if (!WALK[cell(x, y)]) continue;
+        if (!los(x, y, e.x, e.y)) continue;
+        player.x = x;
+        player.y = y;
+        player.a = Math.atan2(e.y - y, e.x - x);
+        return;
+      }
     }
   };
 
@@ -3405,6 +3533,37 @@
     }
   };
 
+  ABG.previewNien = function () {
+    const i = ABG.CAMPAIGN.findIndex(function (c) { return c.id === "sea"; });
+    startCampaign(i);
+    cardT = 0.01;
+    beginPlay();
+    const lh = level.lighthouse;
+    player.x = lh.x + 0.2;
+    player.y = lh.y + 11.5;
+    player.a = -Math.PI / 2;
+    player.pitch = -6;
+    player.flash = true;
+    player.battery = 100;
+    if (below) {
+      below.mode = "lurk";
+      below.rise = 0;
+      below.x = lh.x + 18;
+      below.y = lh.y + 18;
+    }
+    if (nien) {
+      nien.phase = "watch";
+      nien.rise = 1;
+      nien.t = 99;
+      nien.dist = 8;
+      nien.placed = true;
+      nien.x = player.x + 6.2;
+      nien.y = player.y - 1.4;
+      player.a = Math.atan2(nien.y - player.y, nien.x - player.x);
+      player.pitch = -10;
+    }
+  };
+
   ABG.previewBelow = function () {
     const i = ABG.CAMPAIGN.findIndex(function (c) { return c.id === "sea"; });
     startCampaign(i);
@@ -3418,10 +3577,10 @@
     player.flash = true;
     player.battery = 100;
     if (nien) {
+      nien.phase = "gone";
       nien.rise = 0;
-      nien.radius = 22;
-      nien.cool = 99;
-      nien.ang = player.a + Math.PI;
+      nien.t = 99;
+      nien.placed = false;
     }
     if (below) {
       below.mode = "linger";

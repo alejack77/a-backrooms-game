@@ -1,6 +1,28 @@
 /* Keep this string identical to VERSION in sw.js */
-window.ABG_VERSION = "20";
+window.ABG_VERSION = "23";
 window.ABG_CHANGELOG = [
+  {
+    version: "23",
+    notes: [
+      "The painted creatures are larger again, about a hundred and twenty pixels, so thin hands and feet stay attached and stand on the floor.",
+      "The Partygoer has no eyes and no nose. The smile goes across the face.",
+      "In Thalassophobia a black figure rises out of the water, watches, then sinks. It comes back closer."
+    ]
+  },
+  {
+    version: "22",
+    notes: [
+      "The painted things are smaller and harder now, about sixty pixels tall. Eyes and teeth are still there.",
+      "The Partygoer is a tall yellow person with a grin that does not leave. The hound, the rat, the moth, the clump, the window, the face, and the thing in the water no longer share one body.",
+      "Level ! sends five different creatures down the red hall. They start within a second of each other."
+    ]
+  },
+  {
+    version: "21",
+    notes: [
+      "The painted creatures are a step more pixel now. Faces, teeth, and limbs still read. The Smiler is unchanged."
+    ]
+  },
   {
     version: "20",
     notes: [

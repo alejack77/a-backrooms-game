@@ -1108,8 +1108,14 @@
       enemies: [{ type: "partygoer", n: 5 }],
       props: [{ type: "balloon", n: 10 }, { type: "cake", n: 4 }, { type: "streamer", n: 8 }] }),
     spec({ id: "run", theme: "run", seed: 999, name: "Level !", title: "Run For Your Life", gen: "hospital", w: 9, h: 72, ammo: 12,
-      blurb: "A straight hospital hall. The red lights are the evacuation. Do not stop.",
-      enemies: [{ type: "evac", n: 25 }] }),
+      blurb: "A straight hospital hall. The red lights are the evacuation. Five of them are already behind you.",
+      enemies: [
+        { type: "evac", n: 1 },
+        { type: "stealer", n: 1 },
+        { type: "wretch", n: 1 },
+        { type: "starved", n: 1 },
+        { type: "crawler", n: 1 }
+      ] }),
     spec({ id: "sublime", theme: "sublime", seed: 3738, name: "Level 37", title: "Sublimity", gen: "sublimeopen", w: 45, h: 45, safe: true, heal: true,
       blurb: "Vast still water, tall pillars, and daylight through the glass. Rest. Then go on." }),
     spec({ id: "motion", theme: "motion", seed: 9494, name: "Level 94", title: "Motion", gen: "hills", w: 41, h: 41,
@@ -1345,7 +1351,38 @@
     }
 
     const ents = [];
-    if (!def.safe) {
+    if (def.id === "run") {
+      const pack = [
+        { type: "evac", x: 4.25, y: h - 6.6, wake: 0.1, packSpeed: 3.55, scale: 1.08 },
+        { type: "stealer", x: 5.35, y: h - 5.35, wake: 0.28, packSpeed: 3.4, scale: 1.16 },
+        { type: "starved", x: 3.45, y: h - 4.2, wake: 0.46, packSpeed: 3.65, scale: 1.1 },
+        { type: "wretch", x: 4.95, y: h - 3.15, wake: 0.64, packSpeed: 3.2, scale: 0.82 },
+        { type: "crawler", x: 3.7, y: h - 2.25, wake: 0.82, packSpeed: 3.15, scale: 0.74 }
+      ];
+      pack.forEach(function (slot) {
+        const proto = ABG.ENT[slot.type];
+        if (!proto) return;
+        ents.push({
+          type: slot.type,
+          x: slot.x,
+          y: slot.y,
+          scale: slot.scale,
+          hp: 9999,
+          alive: true,
+          ai: "hunt",
+          state: "chase",
+          timer: 0,
+          lost: 0,
+          atk: 0,
+          hurt: 0,
+          stagger: 0,
+          wander: null,
+          wake: slot.wake,
+          pack: true,
+          packSpeed: slot.packSpeed
+        });
+      });
+    } else if (!def.safe) {
       (def.enemies || []).forEach(function (group) {
         const proto = ABG.ENT[group.type];
         if (!proto) return;
@@ -1543,8 +1580,12 @@
         }
         if (def.id === "fun" && !hostiles.some(function (e) { return e.type === "partygoer"; })) errs.push("fun without partygoers");
         if (def.id === "run") {
-          const evac = hostiles.filter(function (e) { return e.type === "evac"; });
-          if (evac.length < 25) errs.push("run has " + evac.length + " chasers");
+          const types = {};
+          hostiles.forEach(function (e) { types[e.type] = true; });
+          ["evac", "stealer", "wretch", "starved", "crawler"].forEach(function (t) {
+            if (!types[t]) errs.push("run missing " + t);
+          });
+          if (hostiles.length !== 5) errs.push("run has " + hostiles.length + " chasers");
         }
       } catch (e) {
         errs.push(label + " " + (e && e.message ? e.message : e));

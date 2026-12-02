@@ -949,64 +949,257 @@
     });
   }
 
+  function stampPix(spr) {
+    spr.pixel = true;
+    spr.painted = true;
+    spr.photo = true;
+    return spr;
+  }
+
   function partyPhoto(frame) {
-    const tilt = frame % 2 ? 0.12 : -0.05;
-    const wave = frame > 1;
-    return photoSprite(260, 360, function (g, w, h) {
-      const cx = w / 2 + (frame % 2 ? 8 : -4);
-      const skin = g.createRadialGradient(cx, h * 0.48, 10, cx, h * 0.5, 110);
-      skin.addColorStop(0, "rgba(176,154,78,0.96)");
-      skin.addColorStop(0.5, "rgba(112,90,40,0.88)");
-      skin.addColorStop(1, "rgba(0,0,0,0)");
-      g.fillStyle = skin;
-      g.beginPath();
-      g.ellipse(cx, h * 0.5, 78, 70, 0, 0, 6.3);
-      g.fill();
-      const head = g.createRadialGradient(cx, h * 0.2, 4, cx, h * 0.22, 48);
-      head.addColorStop(0, "rgba(184,160,86,0.96)");
-      head.addColorStop(1, "rgba(0,0,0,0)");
-      g.save();
-      g.translate(cx, h * 0.22);
-      g.rotate(tilt);
-      g.fillStyle = head;
-      g.beginPath();
-      g.ellipse(0, 0, 40, 36, 0, 0, 6.3);
-      g.fill();
-      g.strokeStyle = "rgba(120,16,18,0.9)";
-      g.lineWidth = 3;
-      g.beginPath();
-      g.moveTo(-16, 8);
-      g.quadraticCurveTo(0, 18, 18, 6);
-      g.stroke();
-      g.strokeStyle = "rgba(70,8,10,0.75)";
-      g.lineWidth = 1.4;
-      g.beginPath();
-      g.moveTo(-6, 14);
-      g.lineTo(-8, 28);
-      g.moveTo(8, 12);
-      g.lineTo(6, 26);
-      g.stroke();
-      g.restore();
-      g.strokeStyle = "rgba(96,74,32,0.92)";
-      g.lineWidth = 8;
-      g.lineCap = "round";
-      g.beginPath();
-      g.moveTo(cx - 40, h * 0.42);
-      if (wave) g.quadraticCurveTo(cx - 70, h * 0.2, cx - 86, h * 0.12);
-      else g.quadraticCurveTo(cx - 80, h * 0.55, cx - 70, h * 0.75);
-      g.stroke();
-      g.beginPath();
-      g.moveTo(cx + 40, h * 0.44);
-      g.quadraticCurveTo(cx + 90, h * 0.6, cx + 78, h * 0.82);
-      g.stroke();
-      g.lineWidth = 6;
-      g.beginPath();
-      g.moveTo(cx - 16, h * 0.68);
-      g.lineTo(cx - 18, h * 0.96);
-      g.moveTo(cx + 16, h * 0.68);
-      g.lineTo(cx + 22, h * 0.97);
-      g.stroke();
-    });
+    const lift = [0, -3, 1, -2][frame % 4];
+    return stampPix(painter(26, 64, function (p, rect, ell) {
+      const Y = [244, 206, 36];
+      const M = [186, 136, 14];
+      const D = [118, 74, 8];
+      const K = [12, 8, 8];
+      const H = [255, 238, 150];
+      rect(9, 42, 3, 16, M);
+      rect(16, 42, 3, 15, D);
+      ell(10, 58, 4, 2, K);
+      ell(18, 57, 4, 2, K);
+      p(8, 58, K); p(13, 59, K); p(16, 58, K); p(21, 57, K);
+      ell(14, 33, 7, 12, K);
+      ell(14, 32, 6, 11, Y);
+      ell(9, 30, 4, 5, M);
+      ell(19, 35, 4, 5, D);
+      ell(14, 38, 5, 3, D);
+      ell(12, 28, 3, 3, H);
+      rect(3, 24 + lift, 2, 18, Y);
+      ell(4, 42 + lift, 3, 2, M);
+      p(2, 43 + lift, K); p(5, 43 + lift, K); p(3, 44 + lift, K);
+      rect(21, 26, 2, 17, M);
+      ell(22, 43, 3, 2, D);
+      p(20, 44, K); p(24, 44, K); p(22, 45, K);
+      rect(12, 18, 3, 6, Y);
+      ell(13, 12, 8, 9, K);
+      ell(13, 11, 7, 8, Y);
+      ell(11, 9, 4, 3, H);
+      ell(7, 12, 3, 3, M);
+      ell(19, 13, 3, 3, D);
+      p(9, 10, K); p(10, 10, K);
+      p(16, 10, K); p(17, 10, K);
+      for (let x = 5; x <= 21; x++) p(x, 15, K);
+      for (let x = 6; x <= 20; x++) { p(x, 16, K); p(x, 17, K); }
+      p(6, 14, K); p(20, 14, K);
+      p(9, 16, H); p(13, 16, H); p(17, 16, H);
+    }));
+  }
+
+  function houndPix(frame) {
+    const step = frame % 2 ? 2 : 0;
+    return stampPix(painter(64, 36, function (p, rect, ell) {
+      const F = [112, 84, 72];
+      const D = [62, 40, 36];
+      const K = [16, 10, 12];
+      const E = [186, 36, 30];
+      const B = [214, 196, 176];
+      ell(34, 18, 16, 6, K);
+      ell(34, 17, 15, 5, F);
+      for (let i = 0; i < 6; i++) rect(24 + i * 3, 16, 1, 4, D);
+      rect(26, 13, 14, 2, D);
+      ell(48, 20, 6, 5, F);
+      rect(50, 24, 2, 8, D);
+      ell(50, 32, 4, 2, K);
+      p(47, 33, K); p(52, 33, K);
+      rect(22, 20, 2, 12, F);
+      ell(20, 32, 4, 2, K);
+      p(17, 33, K); p(23, 33, K);
+      rect(30 + step, 22, 2, 9, D);
+      ell(14, 16, 8, 4, F);
+      ell(6, 16, 5, 3, D);
+      p(2, 16, K); p(3, 16, K);
+      rect(12, 10, 2, 5, K);
+      rect(3, 18, 8, 2, K);
+      p(4, 18, E); p(7, 18, B); p(9, 18, E);
+      p(12, 15, E); p(13, 15, E);
+      rect(10, 22, 14, 2, F);
+      ell(10, 24, 3, 2, B);
+      p(7, 23, K); p(8, 26, K); p(11, 22, K);
+    }));
+  }
+
+  function ratPix(frame) {
+    const t = frame % 2;
+    return stampPix(painter(58, 30, function (p, rect, ell) {
+      const S = [204, 164, 156];
+      const D = [132, 88, 84];
+      const K = [36, 16, 18];
+      const P = [236, 206, 198];
+      ell(36, 14, 10, 7, K);
+      ell(36, 13, 9, 6, S);
+      ell(34, 12, 4, 2, P);
+      ell(22, 16, 10, 5, S);
+      ell(22, 18, 7, 2, D);
+      ell(12, 15, 6, 4, S);
+      ell(5, 15, 4, 2, P);
+      p(1, 15, K);
+      ell(16, 8, 3, 3, D);
+      ell(16, 8, 2, 2, P);
+      p(13, 14, K); p(14, 14, K);
+      p(0, 13, K); p(0, 17, K); p(2, 12, K); p(2, 18, K);
+      ell(20 + t, 21, 3, 2, D);
+      ell(30, 21, 3, 2, D);
+      p(18 + t, 22, K); p(32, 22, K);
+      for (let i = 0; i < 14; i++) p(44 + i, 11 + ((i / 3) | 0), D);
+    }));
+  }
+
+  function mothPix(frame) {
+    const flap = frame % 2 ? 1 : 0;
+    return stampPix(painter(64, 48, function (p, rect, ell) {
+      const W = [176, 146, 78];
+      const D = [78, 54, 28];
+      const K = [22, 14, 10];
+      const S = [236, 206, 110];
+      const B = [92, 66, 36];
+      ell(16, 16 + flap, 15, 11, K);
+      ell(16, 16 + flap, 13, 9, W);
+      ell(48, 14, 15, 12, K);
+      ell(48, 14, 13, 10, W);
+      for (let i = 0; i < 4; i++) {
+        rect(8 + i * 4, 10 + flap, 1, 10, D);
+        rect(42 + i * 4, 8, 1, 12, D);
+      }
+      ell(14, 15 + flap, 3, 2, S);
+      p(14, 15 + flap, K); p(15, 15 + flap, K);
+      ell(50, 14, 3, 2, S);
+      p(50, 14, K); p(51, 14, K);
+      ell(16, 30, 11, 6, D);
+      ell(16, 30, 9, 4, W);
+      ell(48, 30, 11, 6, D);
+      ell(48, 30, 9, 4, W);
+      ell(32, 24, 4, 14, K);
+      ell(32, 24, 3, 13, B);
+      ell(32, 18, 2, 4, S);
+      ell(32, 8, 3, 3, D);
+      p(31, 8, K); p(33, 8, K);
+      p(31, 4, K); p(29, 1, K); p(33, 4, K); p(35, 1, K);
+    }));
+  }
+
+  function clumpPix(frame) {
+    const j = frame % 2;
+    return stampPix(painter(48, 56, function (p, rect, ell) {
+      const A = [172, 138, 124];
+      const B = [112, 76, 68];
+      const C = [214, 190, 174];
+      const K = [26, 12, 14];
+      const R = [140, 28, 32];
+      ell(24, 26, 10, 9, K);
+      ell(24, 26, 9, 8, A);
+      ell(22, 24, 5, 4, B);
+      ell(10, 16 + j, 8, 3, A);
+      ell(4, 14 + j, 3, 2, C);
+      p(2, 13 + j, K); p(5, 12 + j, K); p(1, 16 + j, K);
+      ell(38, 18, 8, 3, B);
+      ell(44, 16, 3, 2, C);
+      p(46, 15, K); p(45, 18, K);
+      ell(24, 10, 3, 8, A);
+      ell(24, 3, 3, 2, C);
+      p(22, 2, K); p(26, 1, K);
+      ell(14, 40, 3, 8, B);
+      ell(12, 48, 4, 2, K);
+      ell(30, 42, 3, 9, A);
+      ell(32, 50, 4, 2, K);
+      ell(36, 34, 6, 3, C);
+      ell(18, 38 + j, 3, 8, A);
+      ell(16, 48, 4, 2, K);
+      ell(24, 28, 4, 3, C);
+      p(22, 27, K); p(26, 27, K);
+      p(23, 29, R); p(25, 29, K);
+      ell(34, 28, 5, 2, B);
+      p(38, 27, K);
+    }));
+  }
+
+  function windowPix(frame) {
+    const lean = frame % 2;
+    return stampPix(painter(26, 62, function (p, rect) {
+      const F = [14, 18, 24];
+      const G = [186, 210, 168];
+      const K = [6, 6, 10];
+      const E = [240, 240, 220];
+      rect(1, 1, 24, 58, F);
+      rect(4, 4, 18, 52, G);
+      rect(12, 4, 2, 52, F);
+      rect(4, 28, 18, 2, F);
+      rect(6 + lean, 8, 4, 6, K);
+      p(7 + lean, 10, E);
+      p(9 + lean, 10, E);
+      rect(7 + lean, 14, 2, 24, K);
+      rect(8 + lean, 20, 5, 2, K);
+      rect(7 + lean, 36, 2, 14, K);
+      rect(10 + lean, 36, 2, 12, K);
+    }));
+  }
+
+  function facePix(frame) {
+    const tilt = frame % 2;
+    return stampPix(painter(36, 34, function (p, rect, ell) {
+      const P = [224, 198, 178];
+      const S = [150, 102, 94];
+      const K = [22, 10, 12];
+      const E = [246, 240, 228];
+      const B = [156, 32, 36];
+      ell(16, 16 + tilt, 13, 11, K);
+      ell(15, 15 + tilt, 11, 9, P);
+      ell(26, 16 + tilt, 6, 5, S);
+      ell(6, 18, 4, 4, S);
+      p(10, 12 + tilt, K); p(11, 12 + tilt, K); p(11, 13 + tilt, E);
+      ell(22, 14 + tilt, 3, 2, K);
+      p(22, 14 + tilt, E);
+      for (let x = 6; x <= 28; x++) p(x, 20 + tilt, K);
+      for (let x = 8; x <= 26; x++) { p(x, 21 + tilt, K); p(x, 22 + tilt, K); }
+      p(12, 21 + tilt, E); p(16, 21 + tilt, E); p(21, 21 + tilt, E);
+      p(18, 23 + tilt, B); p(24, 23 + tilt, B); p(24, 24 + tilt, B); p(25, 25 + tilt, B);
+    }));
+  }
+
+  function nienHeadPix() {
+    return stampPix(painter(44, 40, function (p, rect, ell) {
+      const T = [18, 96, 104];
+      const D = [8, 46, 54];
+      const P = [198, 228, 214];
+      const K = [4, 14, 18];
+      const E = [236, 255, 244];
+      p(22, 0, E); p(22, 1, E); p(21, 2, P);
+      p(22, 3, T); p(22, 4, T); p(23, 5, T); p(23, 6, T);
+      ell(22, 16, 14, 8, K);
+      ell(22, 16, 13, 7, T);
+      ell(16, 15, 5, 3, D);
+      ell(20, 15, 4, 3, E);
+      p(20, 15, K); p(21, 16, K);
+      ell(22, 26, 16, 6, D);
+      ell(22, 27, 14, 4, K);
+      for (let i = 0; i < 8; i++) p(10 + i * 3, 24, P);
+      for (let i = 0; i < 7; i++) p(12 + i * 3, 29, P);
+      rect(32, 14, 2, 5, P);
+    }));
+  }
+
+  function nienBodyPix() {
+    return stampPix(painter(36, 18, function (p, rect, ell) {
+      const T = [16, 78, 86];
+      const D = [6, 36, 42];
+      const P = [150, 190, 176];
+      ell(16, 9, 14, 5, D);
+      ell(16, 9, 13, 4, T);
+      ell(10, 8, 3, 2, P);
+      ell(22, 8, 2, 2, P);
+      rect(16, 1, 2, 4, D);
+      ell(30, 12, 4, 3, D);
+    }));
   }
 
   function hardCut(spr) {
@@ -1297,10 +1490,11 @@
     hunter: [0, 1, 2, 1].map(photoHuman({ eyes: true, blood: true, hi: "rgba(70,16,18,0.94)", mid: "rgba(24,6,8,0.85)" })),
     shade: [0, 1, 2, 1].map(photoHuman({ eyes: true, eye: "rgba(140,136,130,0.7)", hi: "rgba(16,16,20,0.9)", head: "rgba(20,18,22,0.8)", bulk: 18 })),
     swimmer: [0, 1].map(photoHuman({ eyes: true, hi: "rgba(30,48,52,0.92)", head: "rgba(120,140,136,0.85)" })),
-    face: [0, 1].map(photoHuman({ w: 160, h: 180, eyes: true, blood: true, bulk: 40, headW: 40, headH: 48 })),
+    face: [0, 1].map(facePix),
+    window: [0, 1].map(windowPix),
     smiler: [0, 1, 2, 3].map(smilerPhoto),
     grinner: [1, 2, 3, 3].map(smilerPhoto),
-    rat: [0, 1].map(photoHuman({ w: 80, h: 48, bulk: 16, headW: 10, headH: 8, hi: "rgba(60,46,40,0.9)", blood: true })),
+    rat: [0, 1].map(ratPix),
     mannequin: [0, 1, 2, 1].map(photoHuman({ hi: "rgba(110,102,92,0.92)", head: "rgba(150,142,128,0.9)", limb: "rgba(90,84,76,0.9)" })),
     duller: [0, 1, 2, 1].map(photoHuman({ eyes: true, eye: "rgba(120,118,116,0.6)", hi: "rgba(10,10,14,0.95)", head: "rgba(14,14,18,0.85)", bulk: 16 })),
     jerry: [0, 1, 2, 1].map(photoHuman({ h: 200, eyes: true, hi: "rgba(40,58,44,0.92)", head: "rgba(150,128,108,0.9)", bulk: 26 })),
@@ -1386,14 +1580,14 @@
         g.fill();
       });
     }),
-    hound: [0, 1, 2, 1].map(photoHuman({ w: 220, h: 120, bulk: 40, headW: 22, headH: 14, eyes: true, eye: "rgba(160,40,36,0.85)", blood: true, hi: "rgba(50,40,36,0.92)" })),
-    moth: [0, 1, 2, 1].map(photoHuman({ w: 200, h: 120, bulk: 18, hi: "rgba(70,60,40,0.8)", head: "rgba(40,32,24,0.85)" })),
+    hound: [0, 1, 2, 1].map(houndPix),
+    moth: [0, 1, 2, 1].map(mothPix),
     faceling: [0, 1, 2, 1].map(photoHuman({ blood: true, hi: "rgba(60,56,54,0.92)", head: "rgba(160,146,134,0.9)" })),
     wretch: [0, 1, 2, 1].map(photoHuman({ eyes: true, blood: true, hi: "rgba(42,32,28,0.94)", head: "rgba(120,100,88,0.88)" })),
-    clump: [0, 1, 2, 3].map(photoHuman({ w: 200, h: 160, bulk: 50, blood: true, eyes: true, hi: "rgba(40,28,26,0.92)" })),
+    clump: [0, 1, 2, 3].map(clumpPix),
     below: [0, 1, 2, 3].map(belowPhoto),
-    nienHead: [photoHuman({ w: 220, h: 120, bulk: 60, eyes: true, eye: "rgba(170,200,190,0.8)", hi: "rgba(16,28,32,0.95)" })(0)],
-    nienBody: [photoHuman({ w: 180, h: 80, bulk: 50, hi: "rgba(12,22,26,0.95)" })(0)],
+    nienHead: [nienHeadPix()],
+    nienBody: [nienBodyPix()],
     smear: [smear()],
     balloon: [
       balloon([255, 80, 100]),
@@ -1434,28 +1628,28 @@
     motion: ent({ hp: 36, speed: 2.15, dmg: 10, sight: 9, scale: 0.92, ai: "chase", sprite: "motion", voice: "static", jerky: true }),
     pressure: ent({ hp: 44, speed: 1.55, dmg: 12, sight: 8, scale: 0.9, ai: "chase", sprite: "pressure", cling: "wall", voice: "click" }),
     spark: ent({ hp: 32, speed: 1.7, dmg: 8, sight: 8, scale: 0.8, ai: "blink", sprite: "spark", voice: "click" }),
-    partygoer: ent({ hp: 48, speed: 1.05, dmg: 14, sight: 9.5, scale: 1.18, ai: "party", sprite: "party", chase: 2.4, voice: "laugh" }),
+    partygoer: ent({ hp: 48, speed: 1.05, dmg: 14, sight: 9.5, scale: 1.34, ai: "party", sprite: "party", chase: 2.4, voice: "laugh" }),
     hunter: ent({ hp: 9999, speed: 2.55, dmg: 22, sight: 99, scale: 1.05, ai: "hunt", sprite: "hunter", immortal: true, radius: 0.24, voice: "breath", jerky: true }),
-    evac: ent({ hp: 9999, speed: 3.45, dmg: 100, sight: 99, scale: 1.02, ai: "hunt", sprite: "hunter", immortal: true, radius: 0.28, voice: "breath", jerky: true }),
+    evac: ent({ hp: 9999, speed: 3.45, dmg: 100, sight: 99, scale: 1.05, ai: "hunt", sprite: "evac", immortal: true, radius: 0.28, voice: "breath", jerky: true }),
     shade: ent({ hp: 36, speed: 1.6, dmg: 14, sight: 6, scale: 0.95, ai: "stalk", sprite: "shade", freezeWatch: true, darkOnly: true, cling: "ceiling", voice: "whisper" }),
     swimmer: ent({ hp: 40, speed: 1.65, dmg: 12, sight: 8, scale: 0.78, ai: "water", sprite: "swimmer", voice: "wet" }),
-    face: ent({ hp: 30, speed: 1.2, dmg: 12, sight: 10, scale: 0.55, ai: "stalk", sprite: "face", hover: 0.22, freezeWatch: true, peek: true, voice: "whisper" }),
+    face: ent({ hp: 30, speed: 1.2, dmg: 12, sight: 10, scale: 0.62, ai: "stalk", sprite: "face", hover: 0.28, freezeWatch: true, peek: true, voice: "whisper" }),
     smiler: ent({ hp: 34, speed: 0.7, dmg: 14, sight: 8, scale: 0.9, ai: "smiler", sprite: "smiler", onlyDark: true, voice: "whisper", glow: true, freezeWatch: true }),
     grinner: ent({ hp: 30, speed: 0.45, dmg: 12, sight: 9, scale: 1.05, ai: "smiler", sprite: "grinner", onlyDark: true, voice: "whisper", glow: true, freezeWatch: true }),
     stealer: ent({ hp: 56, speed: 0.55, dmg: 12, sight: 11, scale: 1.02, ai: "door", sprite: "stealer", voice: "whisper", freezeWatch: true, glow: true }),
-    rat: ent({ hp: 12, speed: 2.15, dmg: 4, sight: 6, scale: 0.22, ai: "chase", sprite: "rat", radius: 0.12, voice: "squeak" }),
+    rat: ent({ hp: 12, speed: 2.15, dmg: 4, sight: 6, scale: 0.46, ai: "chase", sprite: "rat", radius: 0.16, voice: "squeak" }),
     mannequin: ent({ hp: 40, speed: 1.05, dmg: 8, sight: 8, scale: 1.02, ai: "statue", sprite: "mannequin", voice: "whisper" }),
     duller: ent({ hp: 28, speed: 1.5, dmg: 10, sight: 12, scale: 1.0, ai: "duller", sprite: "duller", voice: "whisper" }),
     jerry: ent({ hp: 20, speed: 0.7, dmg: 0, sight: 6, scale: 0.72, ai: "jerry", sprite: "jerry", voice: "breath" }),
     watch: ent({ hp: 44, speed: 1.35, dmg: 10, sight: 9, scale: 1.0, ai: "watch", sprite: "watch", voice: "breath", jerky: true }),
     scratcher: ent({ hp: 36, speed: 2.05, dmg: 12, sight: 8, scale: 0.95, ai: "scratch", sprite: "scratcher", voice: "click" }),
     starved: ent({ hp: 26, speed: 2.55, dmg: 11, sight: 10, scale: 1.08, ai: "chase", sprite: "starved", voice: "breath" }),
-    hound: ent({ hp: 36, speed: 2.15, dmg: 12, sight: 10, scale: 0.52, ai: "hound", sprite: "hound", voice: "breath", radius: 0.22, freezeWatch: true }),
-    moth: ent({ hp: 22, speed: 1.2, dmg: 6, sight: 8, scale: 0.7, ai: "moth", sprite: "moth", hover: 0.55, voice: "click" }),
+    hound: ent({ hp: 36, speed: 2.15, dmg: 12, sight: 10, scale: 0.58, ai: "hound", sprite: "hound", voice: "breath", radius: 0.28, freezeWatch: true }),
+    moth: ent({ hp: 22, speed: 1.2, dmg: 6, sight: 8, scale: 0.95, ai: "moth", sprite: "moth", hover: 0.55, voice: "click" }),
     faceling: ent({ hp: 40, speed: 0.45, dmg: 8, sight: 12, scale: 0.9, ai: "stare", sprite: "faceling", freezeWatch: true, voice: "breath" }),
     wretch: ent({ hp: 30, speed: 1.05, dmg: 10, sight: 7, scale: 0.82, ai: "stalk", sprite: "wretch", peek: true, voice: "breath" }),
-    clump: ent({ hp: 64, speed: 1.1, dmg: 12, sight: 7, scale: 0.7, ai: "chase", sprite: "clump", voice: "click" }),
-    window: ent({ hp: 26, speed: 0, dmg: 0, sight: 14, scale: 0.55, ai: "stare", sprite: "face", hover: 0.35, voice: "whisper", freezeWatch: true })
+    clump: ent({ hp: 64, speed: 1.1, dmg: 12, sight: 7, scale: 0.92, ai: "chase", sprite: "clump", voice: "click" }),
+    window: ent({ hp: 26, speed: 0, dmg: 0, sight: 14, scale: 1.15, ai: "stare", sprite: "window", hover: 0.05, voice: "whisper", freezeWatch: true })
   };
 
   ABG.PROP = {
@@ -1524,7 +1718,15 @@
     swimmer: ["swimmer"],
     watch: ["watch"],
     watcher: ["watcher"],
-    wretch: ["wretch"]
+    wretch: ["wretch"],
+    partygoer: ["party"],
+    hound: ["hound"],
+    rat: ["rat"],
+    moth: ["moth"],
+    clump: ["clump"],
+    window: ["window"],
+    face: ["face"],
+    nien: ["nienHead"]
   };
   if (window.ABG_ENTITY_PNG) {
     const keys = Object.keys(paintedNames).filter(function (name) { return ABG_ENTITY_PNG[name]; });
@@ -1544,7 +1746,8 @@
             h: c.height,
             data: g.getImageData(0, 0, c.width, c.height).data,
             photo: true,
-            painted: true
+            painted: true,
+            pixel: true
           };
           paintedNames[name].forEach(function (key) { ABG.sprites[key] = [spr]; });
           left -= 1;
