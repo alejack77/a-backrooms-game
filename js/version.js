@@ -1,6 +1,12 @@
 /* Keep this string identical to VERSION in sw.js */
-window.ABG_VERSION = "25";
+window.ABG_VERSION = "26";
 window.ABG_CHANGELOG = [
+  {
+    version: "26",
+    notes: [
+      "The Partygoer wears a hat and holds a red balloon. The grin, the teeth, and the string are all still there."
+    ]
+  },
   {
     version: "25",
     notes: [
