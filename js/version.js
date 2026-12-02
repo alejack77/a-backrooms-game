@@ -1,6 +1,18 @@
 /* Keep this string identical to VERSION in sw.js */
-window.ABG_VERSION = "23";
+window.ABG_VERSION = "25";
 window.ABG_CHANGELOG = [
+  {
+    version: "25",
+    notes: [
+      "The Partygoer's smile is the whole face now: a black crescent and a row of white teeth. The extra outline is gone."
+    ]
+  },
+  {
+    version: "24",
+    notes: [
+      "The Partygoer is the yellow one with no eyes and the long grin. The party lights do not turn him green."
+    ]
+  },
   {
     version: "23",
     notes: [

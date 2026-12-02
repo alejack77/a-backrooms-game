@@ -2417,7 +2417,7 @@
         sprite: e.type === "stealer" && level.themeId === "doorway" ? "stealerDoor" : proto.sprite,
         scale: e.scale || proto.scale,
         hover: (proto.hover || 0) + (proto.cling === "wall" ? cling * 0.35 : cling * 0.85) + ((ABG.sprites[e.type === "stealer" && level.themeId === "doorway" ? "stealerDoor" : proto.sprite] || [])[0] && (ABG.sprites[e.type === "stealer" && level.themeId === "doorway" ? "stealerDoor" : proto.sprite] || [])[0].painted ? Math.sin(time * 4 + e.x * 3) * 0.02 : 0),
-        skew: (ABG.sprites[proto.sprite] && ABG.sprites[proto.sprite][0] && ABG.sprites[proto.sprite][0].painted) ? (0.06 + (e.burst > 0 ? 0.1 : 0)) : 0,
+        skew: (e.type === "partygoer") ? 0 : ((ABG.sprites[proto.sprite] && ABG.sprites[proto.sprite][0] && ABG.sprites[proto.sprite][0].painted) ? (0.06 + (e.burst > 0 ? 0.1 : 0)) : 0),
         flip: proto.cling === "ceiling" && cling > 0.62,
         tint: proto.tint,
         frame: (function () {
@@ -2435,6 +2435,7 @@
         dead: e.dead || 0,
         alive: e.alive,
         glow: !!proto.glow,
+        lemon: e.type === "partygoer",
         pinEyes: e.type === "stealer",
         floorLight: e.type === "stealer",
         blur: !!e.scuttle,
@@ -2585,7 +2586,7 @@
       for (let x = x0; x < x1; x++) {
         if (ty >= zbuf[x]) continue;
         let uf = (x - left) * spr.w / sw;
-        if (spr.painted) {
+        if (spr.painted && !s.lemon) {
           uf += Math.sin(time * 2.2 + x * 0.01) * (s.skew || 0.05) * 5;
           if ((((time * 8) | 0) + ((s.x * 9) | 0)) % 14 === 0) uf += 0.8;
         }
@@ -2595,7 +2596,7 @@
         for (let y = y0; y < y1; y++) {
           let vf = (y - sprTop) * spr.h / height;
           if (s.flip) vf = spr.h - 1 - vf;
-          if (spr.painted) {
+          if (spr.painted && !s.lemon) {
             vf += Math.sin(time * 13 + (s.x || 0) * 4) * 0.35;
             if (vf < 0) vf = 0;
             if (vf >= spr.h) vf = spr.h - 0.001;
@@ -2691,6 +2692,14 @@
           }
           if (s.glow && srcSum > 400) {
             put(y * W + x, r, g, b * 0.75);
+            continue;
+          }
+          if (s.lemon) {
+            const teeth = b > 70 && r > 170 && g > 140;
+            const yR = teeth ? Math.min(255, r + 18) : Math.min(255, r * 1.28 + 36);
+            const yG = teeth ? Math.min(255, g + 16) : Math.min(255, g * 1.45 + 28);
+            const yB = teeth ? Math.min(190, b + 8) : Math.min(48, b * 0.65);
+            put(y * W + x, yR, yG, yB);
             continue;
           }
           shade(y * W + x, r, g, b, s.nien ? ty * 0.35 : ty, lit, 0);
