@@ -754,18 +754,20 @@
     return spr;
   }
 
-  function nienHead() {
+  function ningenHead() {
     return painter(48, 28, function (p, rect, ell) {
-      ell(24, 16, 20, 10, [16, 28, 32]);
-      ell(24, 16, 12, 6, [10, 18, 22]);
-      p(14, 12, [180, 210, 200]);
-      p(34, 12, [170, 200, 190]);
+      ell(24, 14, 16, 12, [236, 240, 246]);
+      ell(18, 10, 4, 6, [255, 255, 255]);
+      p(18, 13, [6, 6, 8]); p(19, 13, [6, 6, 8]);
+      p(28, 13, [6, 6, 8]); p(29, 13, [6, 6, 8]);
+      for (let x = 18; x <= 30; x++) p(x, 18, [6, 6, 8]);
     });
   }
 
-  function nienBody() {
+  function ningenBody() {
     return painter(36, 18, function (p, rect, ell) {
-      ell(18, 9, 16, 7, [12, 22, 26]);
+      ell(18, 9, 14, 6, [228, 234, 242]);
+      ell(12, 6, 3, 3, [255, 255, 255]);
     });
   }
 
@@ -1166,40 +1168,64 @@
     }));
   }
 
-  function nienHeadPix() {
+  function ningenHeadPix() {
     return stampPix(painter(44, 40, function (p, rect, ell) {
-      const T = [18, 96, 104];
-      const D = [8, 46, 54];
-      const P = [198, 228, 214];
-      const K = [4, 14, 18];
-      const E = [236, 255, 244];
-      p(22, 0, E); p(22, 1, E); p(21, 2, P);
-      p(22, 3, T); p(22, 4, T); p(23, 5, T); p(23, 6, T);
-      ell(22, 16, 14, 8, K);
-      ell(22, 16, 13, 7, T);
-      ell(16, 15, 5, 3, D);
-      ell(20, 15, 4, 3, E);
-      p(20, 15, K); p(21, 16, K);
-      ell(22, 26, 16, 6, D);
-      ell(22, 27, 14, 4, K);
-      for (let i = 0; i < 8; i++) p(10 + i * 3, 24, P);
-      for (let i = 0; i < 7; i++) p(12 + i * 3, 29, P);
-      rect(32, 14, 2, 5, P);
+      const S = [236, 240, 246];
+      const H = [255, 255, 255];
+      const K = [6, 6, 8];
+      ell(22, 16, 14, 16, S);
+      ell(16, 12, 5, 8, H);
+      p(16, 15, K); p(17, 15, K); p(17, 16, K);
+      p(26, 15, K); p(27, 15, K); p(27, 16, K);
+      for (let x = 16; x <= 28; x++) p(x, 22, K);
     }));
   }
 
-  function nienBodyPix() {
+  function ningenBodyPix() {
     return stampPix(painter(36, 18, function (p, rect, ell) {
-      const T = [16, 78, 86];
-      const D = [6, 36, 42];
-      const P = [150, 190, 176];
-      ell(16, 9, 14, 5, D);
-      ell(16, 9, 13, 4, T);
-      ell(10, 8, 3, 2, P);
-      ell(22, 8, 2, 2, P);
-      rect(16, 1, 2, 4, D);
-      ell(30, 12, 4, 3, D);
+      const S = [228, 234, 242];
+      const H = [255, 255, 255];
+      ell(16, 9, 12, 6, S);
+      ell(10, 7, 3, 3, H);
     }));
+  }
+
+  /* Long low whale back. Crest at the top, waterline on the last row. */
+  function ningenHumpPix() {
+    const w = 160;
+    const h = 44;
+    const data = new Uint8ClampedArray(w * h * 4);
+    const cx = (w - 1) * 0.5;
+    const base = h - 1;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const nx = (x - cx) / (w * 0.5);
+        const ny = (base - y) / (h * 1.05);
+        if (ny < 0) continue;
+        const e = nx * nx * 0.82 + Math.pow(ny, 1.35);
+        if (e > 1) continue;
+        const band = Math.round((1 - e) * 6) / 6;
+        let r = 150 + band * 90;
+        let g = 176 + band * 68;
+        let b = 206 + band * 46;
+        if (Math.abs(nx) < 0.12 && band > 0.45) {
+          r += 14;
+          g += 10;
+          b += 4;
+        }
+        if (ny < 0.22) {
+          r = r * 0.42 + 16;
+          g = g * 0.5 + 28;
+          b = b * 0.66 + 42;
+        }
+        const i = (y * w + x) * 4;
+        data[i] = r < 0 ? 0 : r > 255 ? 255 : r;
+        data[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+        data[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+        data[i + 3] = 255;
+      }
+    }
+    return { w: w, h: h, data: data, photo: true, painted: true, pixel: true };
   }
 
   function hardCut(spr) {
@@ -1586,8 +1612,9 @@
     wretch: [0, 1, 2, 1].map(photoHuman({ eyes: true, blood: true, hi: "rgba(42,32,28,0.94)", head: "rgba(120,100,88,0.88)" })),
     clump: [0, 1, 2, 3].map(clumpPix),
     below: [0, 1, 2, 3].map(belowPhoto),
-    nienHead: [nienHeadPix()],
-    nienBody: [nienBodyPix()],
+    ningenHead: [ningenHeadPix()],
+    ningenBody: [ningenBodyPix()],
+    ningenHump: [ningenHumpPix()],
     smear: [smear()],
     balloon: [
       balloon([255, 80, 100]),
@@ -1726,7 +1753,8 @@
     clump: ["clump"],
     window: ["window"],
     face: ["face"],
-    nien: ["nienHead"]
+    ningen: ["ningenHead"],
+    "ningen-hump": ["ningenHump"]
   };
   if (window.ABG_ENTITY_PNG) {
     const keys = Object.keys(paintedNames).filter(function (name) { return ABG_ENTITY_PNG[name]; });

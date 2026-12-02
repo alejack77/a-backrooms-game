@@ -367,7 +367,7 @@
         approach: { x: lx + 1, y: ly + 3 },
         door: { x: lx + 1, y: ly + 2 },
         ocean: true,
-        nien: true,
+        ningen: true,
         lighthouse: { x: lx + 1.5, y: ly + 0.3 }
       };
       return map;
@@ -1090,7 +1090,7 @@
       blurb: "No lamps. If you see eyes, they already saw you.",
       enemies: [{ type: "smiler", n: 2 }, { type: "grinner", n: 1 }, { type: "duller", n: 1 }, { type: "wretch", n: 1 }] }),
     spec({ id: "sea", theme: "sea", seed: 7707, name: "Level 7", title: "Thalassophobia", gen: "ocean", w: 45, h: 45,
-      blurb: "No floor you can trust. Swim. The lighthouse is safe. Something is under you." }),
+      blurb: "No floor you can trust. Swim. The lighthouse is safe. The Ningen watches. Something is under you." }),
     spec({ id: "cave", theme: "cave", seed: 8808, name: "Level 8", title: "Cave System", gen: "cave", solids: 10,
       blurb: "Low stone. Dripping. The dark between the rocks is occupied.",
       enemies: [{ type: "hound", n: 2 }, { type: "starved", n: 2 }, { type: "rat", n: 2 }] }),
@@ -1202,7 +1202,7 @@
     office: "The chairs are pushed in. The last log is 11-03-1999.",
     hotel: "These room keys are not your room key. Read the name.",
     dark: "If you can see the smile, the light is already off.",
-    sea: "Swim to the light. The lighthouse is safe. Do not let it rise next to you.",
+    sea: "Swim to the light. The lighthouse is safe. The Ningen only watches. Do not let it rise next to you.",
     cave: "Low stone. The dripping is not always water.",
     suburb: "The houses are empty. The lawns are not.",
     wheat: "The barn door faces the wrong wind.",
@@ -1530,7 +1530,7 @@
       door: meta ? { x: meta.door.x + 0.5, y: meta.door.y + 0.5 } : { x: doorX + 0.5, y: (h - 1) + 0.5 },
       approach: { x: approach.x + 0.5, y: approach.y + 0.5 },
       ocean: !!(meta && meta.ocean),
-      nien: !!(meta && meta.nien),
+      ningen: !!(meta && meta.ningen),
       lighthouse: (meta && meta.lighthouse) || null,
       stealerAt: (meta && meta.stealer) || null,
       courtyard: !!(meta && meta.courtyard),

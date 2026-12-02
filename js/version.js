@@ -1,6 +1,24 @@
 /* Keep this string identical to VERSION in sw.js */
-window.ABG_VERSION = "26";
+window.ABG_VERSION = "29";
 window.ABG_CHANGELOG = [
+  {
+    version: "29",
+    notes: [
+      "The Ningen's back is skin, not a lamp: dim, wet, and joined to the waist. Water laps the edge."
+    ]
+  },
+  {
+    version: "28",
+    notes: [
+      "The Ningen is whale-sized and pale blue-white. A long back breaks the water, then the head and arms rise."
+    ]
+  },
+  {
+    version: "27",
+    notes: [
+      "The figure in Thalassophobia is the Ningen: pale, smooth, and waist-deep. It rises, watches, sinks, and comes back closer."
+    ]
+  },
   {
     version: "26",
     notes: [
@@ -117,7 +135,7 @@ window.ABG_CHANGELOG = [
     version: "9",
     notes: [
       "The crawler is starved. The belly is gone: ribs, hip bones, a thin spine, and a long neck under the upside-down head.",
-      "In Thalassophobia the thing under the water is The Below. It passes beneath you, rises, and if you are close when it is up you are back at the start with your items. The lighthouse is safe. The giant nien only watches.",
+      "In Thalassophobia the thing under the water is The Below. It passes beneath you, rises, and if you are close when it is up you are back at the start with your items. The lighthouse is safe. The Ningen only watches.",
       "Level 188 is one office ring around a single grass court. The middle is open sky, not a building, and nothing stands outside the outer wall."
     ]
   },
@@ -159,7 +177,7 @@ window.ABG_CHANGELOG = [
     notes: [
       "Level 188 is a closed corridor ring around one square grass courtyard. Jump from any inner window.",
       "The site installs as an app and updates itself. A banner appears when a new version is ready.",
-      "Pool halls, Sublimity, the cartoon hills, the ocean, the lighthouse, and the giant nien."
+      "Pool halls, Sublimity, the cartoon hills, the ocean, the lighthouse, and the Ningen."
     ]
   },
   {

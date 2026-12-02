@@ -71,7 +71,7 @@ Almond water has sips. A battery shows the percent it still holds and fills the 
 6. Level 4 — Abandoned Office. One floor of low cubicles.
 7. Level 5 — Terror Hotel. A long hall of rooms.
 8. Level 6 — Lights Out. Pitch dark. Smilers only show when the light is off.
-9. Level 7 — Thalassophobia. Endless dark water. Swim to the lighthouse, which is safe. The Below passes under you and rises. The giant nien circles, and only watches.
+9. Level 7 — Thalassophobia. Endless dark water. Swim to the lighthouse, which is safe. The Below passes under you and rises. The Ningen only watches.
 10. Level 8 — Cave System.
 11. Level 9 — Suburbs at Night.
 12. Level 10 — The Bumper Crop. An open wheat field and a barn.
@@ -84,7 +84,7 @@ Almond water has sips. A battery shows the percent it still holds and fills the 
 19. The End.
 20. Deeper levels. Seeded themes from the list above, meaner as the depth climbs, with a safe floor every five levels.
 
-On Level 188, stand at a window and press E, or walk through an open pane. You fall. The court is grass, walled in by windows. In the ocean, movement is a slow swim with a bob. The lighthouse beam rotates. The nien is huge, unhurried, and not something you can finish with the flash.
+On Level 188, stand at a window and press E, or walk through an open pane. You fall. The court is grass, walled in by windows. In the ocean, movement is a slow swim with a bob. The lighthouse beam rotates. The Ningen is huge, unhurried, and not something you can finish with the flash.
 
 Some exits need a key. The key is a billboard you can walk over. Locked doors say so. Shooting is a hitscan flash: entities come apart into static, not gore. Almond water heals. Cells are ammo. Batteries feed the flashlight on dark floors.
 

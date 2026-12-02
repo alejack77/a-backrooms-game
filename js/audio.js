@@ -416,6 +416,52 @@
     tone(46, 0.7, 0.04, "sine");
     burst(0.45, 0.05, 90, 0.4);
   };
+  audio.ningenGroan = function () {
+    if (!ctx()) return;
+    const t = ctx().currentTime;
+    const g = ctx().createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.15, t + 0.6);
+    g.gain.linearRampToValueAtTime(0.09, t + 1.8);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 3.6);
+    g.connect(audio.master);
+    const o = ctx().createOscillator();
+    o.type = "sine";
+    o.frequency.setValueAtTime(42, t);
+    o.frequency.linearRampToValueAtTime(26, t + 2.4);
+    o.frequency.linearRampToValueAtTime(31, t + 3.3);
+    o.connect(g);
+    o.start(t);
+    o.stop(t + 3.7);
+    const o2 = ctx().createOscillator();
+    o2.type = "sine";
+    o2.frequency.setValueAtTime(45.5, t);
+    o2.frequency.linearRampToValueAtTime(28, t + 2.6);
+    const g2 = ctx().createGain();
+    g2.gain.setValueAtTime(0.0001, t);
+    g2.gain.linearRampToValueAtTime(0.06, t + 0.8);
+    g2.gain.exponentialRampToValueAtTime(0.0001, t + 3.3);
+    o2.connect(g2);
+    g2.connect(audio.master);
+    o2.start(t);
+    o2.stop(t + 3.4);
+    if (audio.noise) {
+      const src = ctx().createBufferSource();
+      src.buffer = audio.noise;
+      const f = ctx().createBiquadFilter();
+      f.type = "lowpass";
+      f.frequency.setValueAtTime(80, t);
+      const gn = ctx().createGain();
+      gn.gain.setValueAtTime(0.0001, t);
+      gn.gain.linearRampToValueAtTime(0.035, t + 0.9);
+      gn.gain.exponentialRampToValueAtTime(0.0001, t + 2.8);
+      src.connect(f);
+      f.connect(gn);
+      gn.connect(audio.master);
+      src.start(t);
+      src.stop(t + 2.9);
+    }
+  };
   audio.belowRumble = function () {
     if (!ctx()) return;
     const t = ctx().currentTime;
