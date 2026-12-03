@@ -1190,44 +1190,6 @@
     }));
   }
 
-  /* Long low whale back. Crest at the top, waterline on the last row. */
-  function ningenHumpPix() {
-    const w = 160;
-    const h = 44;
-    const data = new Uint8ClampedArray(w * h * 4);
-    const cx = (w - 1) * 0.5;
-    const base = h - 1;
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const nx = (x - cx) / (w * 0.5);
-        const ny = (base - y) / (h * 1.05);
-        if (ny < 0) continue;
-        const e = nx * nx * 0.82 + Math.pow(ny, 1.35);
-        if (e > 1) continue;
-        const band = Math.round((1 - e) * 6) / 6;
-        let r = 150 + band * 90;
-        let g = 176 + band * 68;
-        let b = 206 + band * 46;
-        if (Math.abs(nx) < 0.12 && band > 0.45) {
-          r += 14;
-          g += 10;
-          b += 4;
-        }
-        if (ny < 0.22) {
-          r = r * 0.42 + 16;
-          g = g * 0.5 + 28;
-          b = b * 0.66 + 42;
-        }
-        const i = (y * w + x) * 4;
-        data[i] = r < 0 ? 0 : r > 255 ? 255 : r;
-        data[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
-        data[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
-        data[i + 3] = 255;
-      }
-    }
-    return { w: w, h: h, data: data, photo: true, painted: true, pixel: true };
-  }
-
   function hardCut(spr) {
     const d = spr.data;
     for (let i = 3; i < d.length; i += 4) {
@@ -1614,7 +1576,6 @@
     below: [0, 1, 2, 3].map(belowPhoto),
     ningenHead: [ningenHeadPix()],
     ningenBody: [ningenBodyPix()],
-    ningenHump: [ningenHumpPix()],
     smear: [smear()],
     balloon: [
       balloon([255, 80, 100]),
@@ -1753,8 +1714,7 @@
     clump: ["clump"],
     window: ["window"],
     face: ["face"],
-    ningen: ["ningenHead"],
-    "ningen-hump": ["ningenHump"]
+    ningen: ["ningenHead"]
   };
   if (window.ABG_ENTITY_PNG) {
     const keys = Object.keys(paintedNames).filter(function (name) { return ABG_ENTITY_PNG[name]; });

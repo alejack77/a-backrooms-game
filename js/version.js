@@ -1,6 +1,12 @@
 /* Keep this string identical to VERSION in sw.js */
-window.ABG_VERSION = "29";
+window.ABG_VERSION = "30";
 window.ABG_CHANGELOG = [
+  {
+    version: "30",
+    notes: [
+      "The Ningen rises straight out of the water. Only what is above the surface shows."
+    ]
+  },
   {
     version: "29",
     notes: [

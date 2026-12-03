@@ -2065,15 +2065,6 @@
     }
   }
 
-  function ningenPose(rise) {
-    const r = rise < 0 ? 0 : rise > 1 ? 1 : rise;
-    const body = r <= 0.4 ? 0 : (r - 0.4) / 0.6;
-    return {
-      hump: r < 0.46 ? r / 0.46 : 1,
-      body: body > 1 ? 1 : body
-    };
-  }
-
   function renderWorld() {
     const th = level.theme;
     const dirX = Math.cos(player.a);
@@ -2216,51 +2207,24 @@
           rgb = [rgb[0] + hill * 16, rgb[1] + hill * 26, rgb[2] + hill * 6];
         }
         if (isFloor && (ch === "D" || (ch === "~" && level.theme.deepOcean))) {
-          let sx = wx;
-          let sy = wy;
-          let swell = 0;
-          let nearK = 0;
-          let ndist = 99;
-          if (ningen && ningen.placed && ningen.rise > 0.02) {
+          const wve = Math.sin(wx * 3.2 + time * 0.8) * Math.sin(wy * 2.6 - time * 0.6);
+          rgb = [4 + wve * 4, 10 + wve * 6, 22 + wve * 8];
+          if (ningen && ningen.placed && ningen.rise > 0.04) {
             const dx = wx - ningen.x;
             const dy = wy - ningen.y;
-            ndist = Math.sqrt(dx * dx + dy * dy);
-            const reach = 18;
-            if (ndist < reach && ndist > 0.08) {
-              nearK = (1 - ndist / reach) * Math.min(1, ningen.rise * 1.8 + 0.25);
-              const crest = 0.5 + 0.5 * Math.sin(ndist * 0.72 - time * 0.42);
-              const crest2 = 0.5 + 0.5 * Math.sin(ndist * 1.35 - time * 0.66);
-              swell = (crest * 0.75 + crest2 * 0.45 - 0.35) * nearK;
-              const nx = dx / ndist;
-              const ny = dy / ndist;
-              sx += nx * swell * 1.2;
-              sy += ny * swell * 1.2;
-            }
-          }
-          const wve = Math.sin(sx * 3.2 + time * 0.8) * Math.sin(sy * 2.6 - time * 0.6);
-          rgb = [4 + wve * 4, 10 + wve * 6, 22 + wve * 8];
-          if (nearK > 0) {
-            rgb[0] += swell * 46;
-            rgb[1] += swell * 68;
-            rgb[2] += swell * 92;
-            if (ndist < 4.4) {
-              const ring = Math.sin(ndist * 4.2 - time * 1.35);
-              const k = (1 - ndist / 4.4) * Math.min(1, ningen.rise * 1.5);
-              if (ndist < 0.85) {
-                rgb[0] *= 0.5;
-                rgb[1] *= 0.55;
-                rgb[2] *= 0.7;
+            const d = Math.sqrt(dx * dx + dy * dy);
+            if (d < 1.7 && d > 0.2) {
+              const k = (1 - d / 1.7) * Math.min(1, ningen.rise);
+              const ring = Math.sin(d * 10 - time * 1.5);
+              if (ring > 0.55) {
+                rgb[0] += 7 * k;
+                rgb[1] += 12 * k;
+                rgb[2] += 16 * k;
               }
-              if (ring > 0.28) {
-                rgb[0] += 12 * k;
-                rgb[1] += 24 * k;
-                rgb[2] += 38 * k;
-              }
-              const drip = Math.sin(ndist * 13 - time * 2.2 + Math.atan2(wy - ningen.y, wx - ningen.x) * 3);
-              if (ndist > 0.4 && ndist < 2.5 && drip > 0.8) {
-                rgb[0] += 40 * k;
-                rgb[1] += 58 * k;
-                rgb[2] += 76 * k;
+              if (d < 0.85 && ABG.hash((wx * 8) | 0, (wy * 8) | 0, 3) > 0.86) {
+                rgb[0] += 18 * k;
+                rgb[1] += 22 * k;
+                rgb[2] += 24 * k;
               }
             }
           }
@@ -2577,48 +2541,22 @@
         });
       }
     }
-    if (ningen && ningen.placed && ningen.rise > 0.02 && ningen.phase !== "gone") {
+    if (ningen && ningen.placed && ningen.rise > 0.04 && ningen.phase !== "gone") {
       const dx = ningen.x - player.x;
       const dy = ningen.y - player.y;
-      const nd = Math.hypot(dx, dy) || 1;
-      const pose = ningenPose(ningen.rise);
-      const fade = ningen.phase === "sink" ? Math.max(0.2, ningen.rise) : 1;
-      if (pose.hump > 0.04) {
-        const reach = Math.min(1.15, nd * 0.22);
-        const hx = ningen.x - (dx / nd) * reach;
-        const hy = ningen.y - (dy / nd) * reach;
-        const hdx = hx - player.x;
-        const hdy = hy - player.y;
-        sprites.push({
-          x: hx,
-          y: hy,
-          z: hdx * hdx + hdy * hdy,
-          sprite: "ningenHump",
-          scale: 1.9,
-          ningen: true,
-          hump: true,
-          reveal: pose.hump,
-          fade: fade,
-          hover: Math.sin(time * 0.5) * 0.045,
-          frame: 0,
-          alive: true
-        });
-      }
-      if (pose.body > 0.04) {
-        sprites.push({
-          x: ningen.x,
-          y: ningen.y,
-          z: dx * dx + dy * dy,
-          sprite: "ningenHead",
-          scale: 7.4,
-          ningen: true,
-          reveal: pose.body,
-          fade: fade,
-          hover: 0,
-          frame: 0,
-          alive: true
-        });
-      }
+      sprites.push({
+        x: ningen.x,
+        y: ningen.y,
+        z: dx * dx + dy * dy,
+        sprite: "ningenHead",
+        scale: 7.4,
+        ningen: true,
+        reveal: ningen.rise,
+        fade: ningen.phase === "sink" ? Math.max(0.2, ningen.rise) : 1,
+        hover: 0,
+        frame: 0,
+        alive: true
+      });
     }
     sprites.sort(function (a, b) { return b.z - a.z; });
     aimed = false;
@@ -2652,7 +2590,7 @@
       for (let x = x0; x < x1; x++) {
         if (ty >= zbuf[x]) continue;
         let uf = (x - left) * spr.w / sw;
-        if (spr.painted && !s.lemon && !s.hump) {
+        if (spr.painted && !s.lemon) {
           uf += Math.sin(time * 2.2 + x * 0.01) * (s.skew || 0.05) * 5;
           if ((((time * 8) | 0) + ((s.x * 9) | 0)) % 14 === 0) uf += 0.8;
         }
@@ -2662,7 +2600,7 @@
         for (let y = y0; y < y1; y++) {
           let vf = (y - sprTop) * spr.h / height;
           if (s.flip) vf = spr.h - 1 - vf;
-          if (spr.painted && !s.lemon && !s.hump) {
+          if (spr.painted && !s.lemon) {
             vf += Math.sin(time * 13 + (s.x || 0) * 4) * 0.35;
             if (vf < 0) vf = 0;
             if (vf >= spr.h) vf = spr.h - 0.001;
@@ -2768,12 +2706,7 @@
             put(y * W + x, yR, yG, yB);
             continue;
           }
-          if (s.hump) {
-            shade(y * W + x, r, g, b, ty * 0.28, 0.8, 0);
-            continue;
-          }
           if (s.ningen) {
-            const waist = spr.h && vf > spr.h * 0.7 ? Math.min(1, (vf / spr.h - 0.7) / 0.3) : 0;
             const distK = ty < 3 ? 1 : Math.max(0.8, 1 - (ty - 3) * 0.02);
             let yR, yG, yB;
             if (r + g + b < 72) {
@@ -2790,14 +2723,6 @@
             yB *= distK;
             if (yR > yG * 0.92) yR = yG * 0.92;
             if (yB < yG + 10) yB = Math.min(255, yG + 14);
-            if (waist > 0) {
-              const dR = r * 0.78;
-              const dG = g * 0.8;
-              const dB = b * 0.84;
-              yR = yR * (1 - waist) + dR * waist;
-              yG = yG * (1 - waist) + dG * waist;
-              yB = yB * (1 - waist) + dB * waist;
-            }
             put(y * W + x, yR, yG, yB);
             continue;
           }
