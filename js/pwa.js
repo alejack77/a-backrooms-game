@@ -3,6 +3,31 @@
   "use strict";
   const versionEl = document.getElementById("version-label");
   if (versionEl) versionEl.textContent = "v" + (window.ABG_VERSION || "?");
+  if (versionEl) {
+    var cheatTaps = [];
+    var cheatLast = 0;
+    function cheatTap(event) {
+      if (event.stopPropagation) event.stopPropagation();
+      var now = Date.now();
+      if (now - cheatLast < 45) return;
+      cheatLast = now;
+      var kept = [];
+      for (var i = 0; i < cheatTaps.length; i++) {
+        if (now - cheatTaps[i] <= 3000) kept.push(cheatTaps[i]);
+      }
+      kept.push(now);
+      cheatTaps = kept;
+      if (cheatTaps.length >= 5 && window.ABG && typeof ABG.previewCheat === "function") {
+        cheatTaps = [];
+        ABG.previewCheat();
+      }
+    }
+    versionEl.addEventListener("pointerup", cheatTap);
+    versionEl.addEventListener("touchend", cheatTap);
+    versionEl.addEventListener("click", function (event) {
+      if (event.stopPropagation) event.stopPropagation();
+    });
+  }
 
   const log = document.getElementById("changelog");
   if (log && window.ABG_CHANGELOG) {
@@ -78,7 +103,7 @@
 
   const secure = location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
   if (!("serviceWorker" in navigator) || !secure) return;
-  var ver = window.ABG_VERSION || "30";
+  var ver = window.ABG_VERSION || "31";
   navigator.serviceWorker.register("./sw.js?v=" + ver).catch(function () { /* offline first visit has nothing to register against */ });
   navigator.serviceWorker.addEventListener("controllerchange", function () {
     var key = "abg-reloaded-" + ver;

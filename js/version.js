@@ -1,5 +1,5 @@
 /* Keep this string identical to VERSION in sw.js */
-window.ABG_VERSION = "30";
+window.ABG_VERSION = "31";
 window.ABG_CHANGELOG = [
   {
     version: "30",
