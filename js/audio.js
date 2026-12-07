@@ -29,6 +29,8 @@
 
   const audio = {
     tension: 0,
+    scareKnock: 0,
+    scareStep: 0,
     ctx: null,
     master: null,
     delay: null,
@@ -235,10 +237,36 @@
       src.start();
       nodes.push(src);
     }
+    if (name !== "calm") {
+      const bp = ctx().createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = name === "party" ? 1600 : name === "alarm" ? 880 : 2800;
+      bp.Q.value = 5;
+      const hg = ctx().createGain();
+      hg.gain.value = name === "party" || name === "alarm" ? 0.005 : 0.01;
+      const buzz = ctx().createOscillator();
+      buzz.type = "sawtooth";
+      buzz.frequency.value = 120;
+      buzz.connect(bp);
+      bp.connect(hg);
+      hg.connect(gain);
+      buzz.start();
+      nodes.push(buzz);
+      const lfo = ctx().createOscillator();
+      const lg = ctx().createGain();
+      lfo.frequency.value = 6.5;
+      lg.gain.value = hg.gain.value * 0.55;
+      lfo.connect(lg);
+      lg.connect(hg.gain);
+      lfo.start();
+      nodes.push(lfo);
+    }
     audio.bed = { gain: gain, nodes: nodes, preset: preset };
     audio.nextNote = ctx().currentTime + 0.2;
     audio.nextDrip = ctx().currentTime + 1;
     audio.note = 0;
+    audio.scareKnock = ctx().currentTime + 2;
+    audio.scareStep = ctx().currentTime + 3;
   };
 
   function partyNote() {
@@ -290,6 +318,18 @@
     if (preset.drip && t > audio.nextDrip) {
       audio.nextDrip = t + preset.drip * (0.6 + Math.random());
       tone(900 + Math.random() * 1400, 0.12, 0.03, "sine", audio.delay);
+    }
+    if (audio.mode !== "calm") {
+      if (t > audio.scareKnock) {
+        audio.scareKnock = t + 5 + Math.random() * 8;
+        tone(64 + Math.random() * 36, 0.07, 0.035, "sine");
+        burst(0.05, 0.028, 160, 0.7);
+      }
+      if (t > audio.scareStep) {
+        audio.scareStep = t + 2.4 + Math.random() * 5.5;
+        burst(0.06, 0.022, 130, 0.45);
+        tone(88, 0.05, 0.016, "triangle");
+      }
     }
   };
 

@@ -2079,6 +2079,12 @@
       if (gt > 8.55 && gt < 8.8) flick = 0.48;
       flick *= 0.92 + 0.08 * Math.sin(time * 0.75);
     }
+    if (level.themeId !== "pool") {
+      const gt = time % 13;
+      if (gt > 2.2 && gt < 2.34) flick *= 0.28;
+      const hold = (th.mode === "party" || th.mode === "red" || level.pinkRoom) ? 0.1 : 0.24;
+      if (((time / 13) | 0) % 2 === 0 && gt > 10.7 && gt < 10.7 + hold) flick *= 0.05;
+    }
     let tint = th.tint || [1, 1, 1];
     if (th.mode === "party") {
       const t = time * 0.33;
@@ -2564,7 +2570,7 @@
     sprites.forEach(function (s) {
       const frames = ABG.sprites[s.sprite];
       if (!frames) return;
-      const spr = frames[((s.frame % frames.length) + frames.length) % frames.length];
+      const spr = frames[(((s.frame | 0) % frames.length) + frames.length) % frames.length];
       const dx = s.x - player.x;
       const dy = s.y - player.y;
       const tx = invDet * (dirY * dx - dirX * dy);

@@ -829,8 +829,8 @@
 
   ABG.THEMES = {
     lobby: theme({
-      audio: "hum", mode: "fluorescent", ambient: 0.84, fog: col(112, 96, 48), fogK: 0.085,
-      tint: [1, 0.98, 0.86], flicker: 0.55, lamps: true, lampEvery: 4, drain: 0.35, cone: 1.15,
+      audio: "hum", mode: "fluorescent", ambient: 0.42, fog: col(54, 40, 16), fogK: 0.18,
+      tint: [1, 0.98, 0.86], flicker: 0.9, lamps: true, lampEvery: 4, drain: 0.35, cone: 1.15,
       vhs: true, particles: "dust", speed: 2.55, flash: true,
       wallStyle: "stripe", floorStyle: "carpet", ceilStyle: "tile",
       wall: col(198, 176, 86), wall2: col(96, 74, 34),
@@ -839,8 +839,8 @@
       names: ["Yellow Annex", "Wet Carpet", "Humming Hall"]
     }),
     hab: theme({
-      audio: "drip", mode: "dark", ambient: 0.1, fog: col(18, 20, 22), fogK: 0.16,
-      flicker: 0.35, lamps: true, lampEvery: 9, lamp: col(255, 214, 150), drain: 1.45,
+      audio: "drip", mode: "dark", ambient: 0.06, fog: col(10, 12, 12), fogK: 0.24,
+      flicker: 0.75, lamps: true, lampEvery: 9, lamp: col(255, 214, 150), drain: 1.45,
       particles: "dust", puddles: true, vhs: true, speed: 2.45,
       wallStyle: "concrete", floorStyle: "concrete", ceilStyle: "dark", propStyle: "crate",
       wall: col(110, 112, 108), wall2: col(48, 50, 46),
@@ -849,8 +849,8 @@
       names: ["Concrete Wing", "Loading Dock", "Storage Dark"]
     }),
     pipe: theme({
-      audio: "pipe", mode: "dark", ambient: 0.08, fog: col(48, 28, 18), fogK: 0.15,
-      flicker: 0.2, lamps: true, lampEvery: 11, lamp: col(255, 170, 90), drain: 1.5,
+      audio: "pipe", mode: "dark", ambient: 0.05, fog: col(28, 14, 10), fogK: 0.23,
+      flicker: 0.6, lamps: true, lampEvery: 11, lamp: col(255, 170, 90), drain: 1.5,
       haze: 2.2, particles: "steam", steam: true, speed: 2.4,
       wallStyle: "pipe", floorStyle: "metal", ceilStyle: "pipe",
       wall: col(48, 36, 30), wall2: col(90, 70, 50), accent: col(160, 120, 70),
@@ -859,8 +859,8 @@
       names: ["Condensate", "Boiler Run", "Service Vein"]
     }),
     electric: theme({
-      audio: "electric", mode: "dark", ambient: 0.09, fog: col(8, 14, 28), fogK: 0.14,
-      flicker: 0.7, lamps: true, lampEvery: 7, lamp: col(180, 220, 255), drain: 1.7, cone: 0.72,
+      audio: "electric", mode: "dark", ambient: 0.05, fog: col(4, 8, 16), fogK: 0.22,
+      flicker: 0.95, lamps: true, lampEvery: 7, lamp: col(180, 220, 255), drain: 1.7, cone: 0.72,
       particles: "sparks", vhs: true, speed: 2.5,
       wallStyle: "panel", floorStyle: "metal", ceilStyle: "panel",
       wall: col(70, 86, 102), wall2: col(24, 30, 38), accent: col(120, 200, 255),
@@ -880,8 +880,8 @@
       names: ["Still Water", "Quiet Pools"]
     }),
     office: theme({
-      audio: "office", mode: "fluorescent", ambient: 0.62, fog: col(40, 42, 48), fogK: 0.1,
-      flicker: 0.4, lamps: true, lampEvery: 5, drain: 0.8, vhs: true, particles: "dust",
+      audio: "office", mode: "fluorescent", ambient: 0.3, fog: col(18, 18, 22), fogK: 0.19,
+      flicker: 0.8, lamps: true, lampEvery: 5, drain: 0.8, vhs: true, particles: "dust",
       wallStyle: "stripe", floorStyle: "carpet", ceilStyle: "tile",
       wall: col(168, 160, 140), wall2: col(90, 84, 72),
       floor: col(70, 86, 102), floor2: col(40, 48, 58),
@@ -889,8 +889,8 @@
       names: ["Night Shift", "Cubicle Sea", "Annex B"]
     }),
     hotel: theme({
-      audio: "hotel", mode: "dark", ambient: 0.16, fog: col(36, 16, 18), fogK: 0.13,
-      flicker: 0.45, lamps: true, lampEvery: 8, lamp: col(255, 196, 140), drain: 1.3,
+      audio: "hotel", mode: "dark", ambient: 0.08, fog: col(18, 6, 8), fogK: 0.21,
+      flicker: 0.85, lamps: true, lampEvery: 8, lamp: col(255, 196, 140), drain: 1.3,
       particles: "dust", speed: 2.45,
       wallStyle: "damask", floorStyle: "wood", ceilStyle: "wood",
       wall: col(120, 48, 52), wall2: col(60, 24, 28),
@@ -899,8 +899,8 @@
       names: ["Room Service", "Red Corridor", "Vacancy"]
     }),
     dark: theme({
-      audio: "dark", mode: "dark", ambient: 0.045, fog: col(0, 0, 0), fogK: 0.2,
-      flicker: 0, lamps: false, drain: 1.85, cone: 0.62, vhs: true, speed: 2.4,
+      audio: "dark", mode: "dark", ambient: 0.03, fog: col(0, 0, 0), fogK: 0.26,
+      flicker: 0.8, lamps: false, drain: 1.85, cone: 0.62, vhs: true, speed: 2.4,
       wallStyle: "concrete", floorStyle: "concrete", ceilStyle: "dark",
       wall: col(22, 22, 24), wall2: col(8, 8, 10),
       floor: col(16, 16, 18), floor2: col(6, 6, 8),
@@ -908,8 +908,8 @@
       names: ["Lights Out", "Unlit", "Black Maintenance"]
     }),
     sea: theme({
-      audio: "ocean", mode: "underwater", ambient: 0.08, fog: col(4, 10, 18), fogK: 0.045,
-      lamps: false, flash: true, drain: 1.1, cone: 0.7, deepOcean: true, speed: 1.7,
+      audio: "ocean", mode: "underwater", ambient: 0.05, fog: col(2, 6, 12), fogK: 0.11,
+      flicker: 0.4, lamps: false, flash: true, drain: 1.1, cone: 0.7, deepOcean: true, speed: 1.7,
       wallStyle: "castle", floorStyle: "tile", ceilStyle: "dark",
       wall: col(70, 74, 78), wall2: col(24, 28, 34),
       floor: col(8, 16, 28), floor2: col(2, 4, 10),
@@ -918,8 +918,8 @@
       names: ["Deep End", "No Bottom", "Open Water"]
     }),
     wheat: theme({
-      audio: "wind", mode: "bright", ambient: 1.02, fog: col(210, 196, 120), fogK: 0.03,
-      flash: false, sky: true, skyHorizon: col(255, 214, 140), skyTop: col(110, 170, 230),
+      audio: "wind", mode: "bright", ambient: 0.52, fog: col(120, 100, 52), fogK: 0.12,
+      flicker: 0.4, flash: false, sky: true, skyHorizon: col(255, 214, 140), skyTop: col(110, 170, 230),
       hill: true, speed: 2.5, particles: "dust",
       wallStyle: "wood", floorStyle: "wheat", ceilStyle: "tile",
       wall: col(150, 90, 48), wall2: col(90, 50, 28),
@@ -928,8 +928,8 @@
       names: ["Wheat", "The Barn", "Bumper Crop"]
     }),
     cave: theme({
-      audio: "cave", mode: "dark", ambient: 0.07, fog: col(16, 14, 12), fogK: 0.14,
-      lamps: false, drain: 1.4, particles: "dust", speed: 2.4, propStyle: "rock",
+      audio: "cave", mode: "dark", ambient: 0.04, fog: col(8, 7, 6), fogK: 0.23,
+      flicker: 0.55, lamps: false, drain: 1.4, particles: "dust", speed: 2.4, propStyle: "rock",
       wallStyle: "rock", floorStyle: "dirt", ceilStyle: "rock",
       wall: col(78, 70, 60), wall2: col(36, 32, 28),
       floor: col(62, 50, 36), floor2: col(30, 24, 18),
@@ -937,8 +937,8 @@
       names: ["Dripstone", "Low Cave", "The Throat"]
     }),
     suburb: theme({
-      audio: "night", mode: "night", ambient: 0.16, fog: col(16, 20, 36), fogK: 0.09,
-      lamps: true, lampEvery: 14, lamp: col(255, 214, 140), drain: 1.15,
+      audio: "night", mode: "night", ambient: 0.08, fog: col(6, 8, 16), fogK: 0.17,
+      flicker: 0.6, lamps: true, lampEvery: 14, lamp: col(255, 214, 140), drain: 1.15,
       sky: true, stars: true, skyHorizon: col(40, 36, 64), skyTop: col(6, 8, 18),
       particles: "rain", speed: 2.6,
       wallStyle: "siding", floorStyle: "asphalt", ceilStyle: "dark",
@@ -948,8 +948,8 @@
       names: ["After Curfew", "Cul-de-sac", "Porch Light"]
     }),
     city: theme({
-      audio: "city", mode: "night", ambient: 0.18, fog: col(28, 24, 20), fogK: 0.08,
-      lamps: true, lampEvery: 10, lamp: col(255, 180, 90), drain: 1.1,
+      audio: "city", mode: "night", ambient: 0.09, fog: col(12, 10, 8), fogK: 0.16,
+      flicker: 0.55, lamps: true, lampEvery: 10, lamp: col(255, 180, 90), drain: 1.1,
       sky: true, stars: false, skyHorizon: col(90, 50, 36), skyTop: col(10, 10, 22),
       particles: "rain", speed: 2.6, puddles: true,
       wallStyle: "brick", floorStyle: "asphalt", ceilStyle: "dark",
@@ -959,8 +959,8 @@
       names: ["Gridlock", "Sodium Street", "Highrise Alley"]
     }),
     fun: theme({
-      audio: "party", mode: "party", ambient: 0.95, fog: col(40, 16, 32), fogK: 0.045,
-      lamps: true, lampEvery: 4, lamp: col(255, 230, 160), flash: false,
+      audio: "party", mode: "party", ambient: 0.58, fog: col(28, 8, 20), fogK: 0.11,
+      flicker: 0.7, lamps: true, lampEvery: 4, lamp: col(255, 230, 160), flash: false,
       particles: "confetti", speed: 2.6,
       wallStyle: "party", floorStyle: "confetti", ceilStyle: "party",
       wall: col(255, 180, 90), wall2: col(255, 100, 140),
@@ -970,7 +970,7 @@
       names: ["Birthday", "The Party", "Come In"]
     }),
     run: theme({
-      audio: "alarm", mode: "red", ambient: 0.62, fog: col(90, 16, 18), fogK: 0.045,
+      audio: "alarm", mode: "red", ambient: 0.34, fog: col(62, 6, 8), fogK: 0.13,
       tint: [1, 0.42, 0.38], flicker: 1, lamps: true, lampEvery: 4, lamp: col(255, 36, 32),
       flash: false, speed: 3.85,
       wallStyle: "tile", floorStyle: "tile", ceilStyle: "tile",
@@ -980,8 +980,8 @@
       names: ["Run", "Evacuation", "Red Hall"]
     }),
     sublime: theme({
-      audio: "sublime", mode: "bright", ambient: 1.12, fog: col(255, 228, 190), fogK: 0.018,
-      lamps: false, flash: false, sky: true, speed: 2.25,
+      audio: "sublime", mode: "bright", ambient: 0.58, fog: col(160, 120, 70), fogK: 0.09,
+      flicker: 0.35, lamps: false, flash: false, sky: true, speed: 2.25,
       skyHorizon: col(255, 236, 210), skyTop: col(255, 214, 160),
       wallStyle: "marble", floorStyle: "marble", ceilStyle: "tile",
       wall: col(255, 236, 210), wall2: col(210, 180, 140),
@@ -991,8 +991,8 @@
       names: ["Sublimity", "Golden Water", "The Still"]
     }),
     motion: theme({
-      audio: "motion", mode: "bright", ambient: 0.95, fog: col(176, 186, 196), fogK: 0.018,
-      haze: 0.35, flash: false, sky: true, hill: true, speed: 2.45,
+      audio: "motion", mode: "bright", ambient: 0.5, fog: col(90, 100, 110), fogK: 0.09,
+      flicker: 0.4, haze: 0.35, flash: false, sky: true, hill: true, speed: 2.45,
       skyHorizon: col(186, 216, 240), skyTop: col(72, 156, 226),
       wallStyle: "toon", floorStyle: "toonGrass", ceilStyle: "tile",
       wall: col(168, 122, 108), wall2: col(72, 64, 70),
@@ -1001,8 +1001,8 @@
       names: ["Motion", "Glass Hill", "The Castle"]
     }),
     cheated: theme({
-      audio: "hush", mode: "bright", ambient: 1.05, fog: col(244, 186, 204), fogK: 0.012,
-      flicker: 0.15, lamps: false, flash: false, speed: 1.7,
+      audio: "hush", mode: "bright", ambient: 0.62, fog: col(150, 70, 90), fogK: 0.08,
+      flicker: 0.55, lamps: false, flash: false, speed: 1.7,
       wallStyle: "plaster", floorStyle: "tile", ceilStyle: "tile",
       wall: col(244, 176, 196), wall2: col(232, 160, 184),
       floor: col(236, 168, 188), floor2: col(228, 156, 178),
@@ -1010,8 +1010,8 @@
       names: ["You Cheated"]
     }),
     court: theme({
-      audio: "wind", mode: "fluorescent", ambient: 0.7, fog: col(170, 176, 170), fogK: 0.04,
-      lamps: false, drain: 0.6, particles: "dust", speed: 2.55,
+      audio: "wind", mode: "fluorescent", ambient: 0.36, fog: col(70, 74, 70), fogK: 0.13,
+      flicker: 0.5, lamps: false, drain: 0.6, particles: "dust", speed: 2.55,
       sky: true, skyHorizon: col(210, 214, 208), skyTop: col(140, 168, 186),
       wallStyle: "window", floorStyle: "carpet", ceilStyle: "tile",
       wall: col(186, 184, 170), wall2: col(90, 88, 80),
@@ -1020,8 +1020,8 @@
       names: ["Window Court", "Many Panes", "Atrium"]
     }),
     doorway: theme({
-      audio: "dark", mode: "dark", ambient: 0.46, fog: col(10, 26, 28), fogK: 0.055,
-      flicker: 0, lamps: false, drain: 1.2, startDark: true, particles: null,
+      audio: "dark", mode: "dark", ambient: 0.26, fog: col(4, 14, 16), fogK: 0.15,
+      flicker: 0.65, lamps: false, drain: 1.2, startDark: true, particles: null,
       wallStyle: "mildew", floorStyle: "abyss", ceilStyle: "dark",
       wall: col(34, 78, 74), wall2: col(10, 28, 30),
       floor: col(6, 10, 12), floor2: col(2, 4, 6),
@@ -1029,7 +1029,7 @@
       names: ["The Doorway", "Teal Hall"]
     }),
     end: theme({
-      audio: "end", mode: "fluorescent", ambient: 0.55, fog: col(210, 210, 205), fogK: 0.05,
+      audio: "end", mode: "fluorescent", ambient: 0.3, fog: col(90, 90, 86), fogK: 0.14,
       lamps: true, lampEvery: 8, lamp: col(255, 252, 240), drain: 0.5, particles: "dust",
       wallStyle: "shelf", floorStyle: "marble", ceilStyle: "tile", propStyle: "shelf",
       wall: col(230, 226, 214), wall2: col(120, 100, 70),
@@ -1039,6 +1039,9 @@
       names: ["The End", "Last Stack", "White Stacks"]
     })
   };
+  Object.keys(ABG.THEMES).forEach(function (id) {
+    if (id !== "pool") ABG.THEMES[id].grime = true;
+  });
 
   const DANGER = ["lobby", "hab", "pipe", "electric", "office", "hotel", "dark", "sea", "cave", "suburb", "city", "fun", "run", "motion", "court", "end"];
 

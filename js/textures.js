@@ -328,15 +328,77 @@
     };
   }
 
+  /* Blood, rot, and water stains. Skipped when a theme has no grime flag, so the Poolrooms stay clean. */
+  function soil(px, seed, surface, gentle) {
+    const out = new Uint8Array(px);
+    const mark = new Uint8Array(TEX * TEX);
+    const blotch = gentle ? 0.975 : 0.96;
+    const bloodAt = gentle ? 0.994 : 0.988;
+    for (let y = 0; y < TEX; y++) {
+      for (let x = 0; x < TEX; x++) {
+        const h = nse(x, y, seed + surface * 19);
+        const blot = nse(x, y, seed + 11 + surface);
+        if (blot > blotch) mark[y * TEX + x] = 1;
+        if (h > bloodAt) mark[y * TEX + x] = 2;
+      }
+    }
+    for (let y = 0; y < TEX; y++) {
+      for (let x = 0; x < TEX; x++) {
+        const kind = mark[y * TEX + x];
+        if (!kind) continue;
+        const i = (y * TEX + x) * 3;
+        let r = out[i];
+        let g = out[i + 1];
+        let b = out[i + 2];
+        if (kind === 1) {
+          const t = gentle ? 0.16 : 0.28;
+          r = r * (1 - t) + 34 * t;
+          g = g * (1 - t) + 40 * t;
+          b = b * (1 - t) + 20 * t;
+        } else {
+          const t = gentle ? 0.18 : 0.32;
+          r = r * (1 - t) + (surface === 2 ? 52 : 88) * t;
+          g = g * (1 - t) + 12 * t;
+          b = b * (1 - t) + 12 * t;
+          if (surface === 0) {
+            const drip = 1;
+            for (let k = 1; k <= drip; k++) {
+              const yy = y + k;
+              if (yy >= TEX) break;
+              const j = (yy * TEX + x) * 3;
+              const fade = 1 - k / (drip + 1);
+              out[j] = out[j] * (1 - t * fade * 0.65) + 64 * t * fade;
+              out[j + 1] = out[j + 1] * (1 - t * fade) + 8 * t * fade;
+              out[j + 2] = out[j + 2] * (1 - t * fade) + 8 * t * fade;
+            }
+          }
+        }
+        out[i] = r < 0 ? 0 : r > 255 ? 255 : r;
+        out[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+        out[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+      }
+    }
+    return out;
+  }
+
   ABG.makeTextures = function (theme) {
     const s = theme.seed || 7;
     const wallFn = WALL[theme.wallStyle] || WALL.stripe;
     const floorFn = FLOOR[theme.floorStyle] || FLOOR.carpet;
     const ceilFn = CEIL[theme.ceilStyle] || CEIL.tile;
+    const gentle = theme.mode === "party" || theme.mode === "bright" || theme.floorStyle === "wheat" || theme.floorStyle === "toonGrass";
+    let wall = bake(function (x, y) { return wallFn(x, y, theme, s); });
+    let floor = bake(function (x, y) { return floorFn(x, y, theme, s + 11); });
+    let ceil = bake(function (x, y) { return ceilFn(x, y, theme, s + 19); });
+    if (theme.grime) {
+      wall = soil(wall, s + 3, 0, gentle);
+      floor = soil(floor, s + 8, 1, gentle);
+      ceil = soil(ceil, s + 13, 2, gentle);
+    }
     return {
-      wall: bake(function (x, y) { return wallFn(x, y, theme, s); }),
-      floor: bake(function (x, y) { return floorFn(x, y, theme, s + 11); }),
-      ceil: bake(function (x, y) { return ceilFn(x, y, theme, s + 19); }),
+      wall: wall,
+      floor: floor,
+      ceil: ceil,
       door: bake(paintDoor(theme)),
       prop: bake(paintProp(theme.propStyle, theme, s + 23)),
       castle: bake(function (x, y) { return WALL.castle(x, y, theme, s + 3); }),

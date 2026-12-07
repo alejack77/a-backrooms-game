@@ -1,6 +1,12 @@
 /* Keep this string identical to VERSION in sw.js */
-window.ABG_VERSION = "31";
+window.ABG_VERSION = "32";
 window.ABG_CHANGELOG = [
+  {
+    version: "32",
+    notes: [
+      "The rooms are darker. Lights stutter, something knocks, and the walls have gone bad. The Poolrooms are still quiet."
+    ]
+  },
   {
     version: "30",
     notes: [

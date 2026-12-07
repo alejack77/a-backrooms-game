@@ -103,7 +103,7 @@
 
   const secure = location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
   if (!("serviceWorker" in navigator) || !secure) return;
-  var ver = window.ABG_VERSION || "31";
+  var ver = window.ABG_VERSION || "32";
   navigator.serviceWorker.register("./sw.js?v=" + ver).catch(function () { /* offline first visit has nothing to register against */ });
   navigator.serviceWorker.addEventListener("controllerchange", function () {
     var key = "abg-reloaded-" + ver;
